@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict')
 const readline=require('node:readline'),fs=require('node:fs'),os=require('node:os'),path=require('node:path')
 const {spawn}=require('node:child_process')
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'yunxi-v2-backend-'))
+const root=fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()),'yunxi-v2-backend-'))
 const children=[]
 function client(file,...args){
   return clientAt(root,file,...args)

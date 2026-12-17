@@ -1,7 +1,7 @@
 'use strict'
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict')
 const {spawnSync}=require('node:child_process')
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'yx-review-')),ws=path.join(dir,'交付测试')
+const dir=fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()),'yx-review-')),ws=path.join(dir,'交付测试')
 process.env.YUNXI_TEST_ROOT=dir
 fs.mkdirSync(ws)
 const store=require('../server/storage.cjs'),{catalogue}=require('../ui/skill-scenes.js')
