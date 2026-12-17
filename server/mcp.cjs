@@ -7,6 +7,7 @@ const {skillOrigins,displayFields}=require('./workflow.cjs')
 const {instructions,release}=require('../ui/platform.js')
 const {prepare}=require('./preparation.cjs')
 const {milestones}=require('../ui/flow-layout.js')
+const {folderIndex}=require('../ui/resource-folders.js')
 const {types,fields,validate}=require('./records.cjs')
 const admin=process.argv.length===3&&process.argv[2]==='--manage'
 let conn
@@ -82,11 +83,13 @@ function run(name,a){
   if(!admin||!types.includes(a.type))throw Error('该库未开放。')
   if(name==='search_records'){
     const data=store.managed(db())
+    const folders=a.type==='resources'?folderIndex(data):null
     const sharedIds=new Set((data.skills||[]).filter(sk=>sk.shared===true).map(sk=>sk.id))
     return search((data[a.type]||[]).filter(row=>a.type!=='skills'||row.shared===true).map(row=>{
       // Exclude embedded examples, binary content, histories and nested records.
       const keys=fields[a.type]||['title','desc','scene','domain','projectId']
       const visible=Object.fromEntries(['id',...keys,'updated','version','verified','used','archived','status'].filter(k=>['number','string','boolean'].includes(typeof row[k])).map(k=>[k,row[k]]))
+      if(folders)visible.filedCategory=folders.get(row.id)||'待整理'
       if(a.type==='projects'){
         visible.workflows=(data.flows||[]).filter(b=>b.projectId===row.id).map(({id,title})=>({id,title}))
         visible.archiveFiles=(row.archiveFiles||[]).map(o=>o.path)

@@ -1,4 +1,5 @@
 'use strict'
+const {siteKey,isSite}=require('../ui/resource-folders.js')
 const path=require('node:path')
 const fs=require('node:fs')
 const { DatabaseSync,constants }=require('node:sqlite')
@@ -138,6 +139,15 @@ function submit(db,type,targetId,patch,reason,rule){
     const state=managed(db),target=targetId?state[type].find(o=>o.id===targetId):null
     if(targetId&&!target)throw Error('没有对应记录，请重新查询。')
     const clean=rule(type,patch,target,state)
+    if(type==='resources'&&clean.url){
+      const key=siteKey(clean.url)
+      if(key&&db.prepare('SELECT body FROM proposals').all().some(({body})=>{
+        const other=JSON.parse(body)
+        if(other.type!=='resources'||siteKey(other.patch.url)!==key)return false
+        const previous=other.targetId&&state.resources.find(r=>r.id===other.targetId)
+        return isSite({...previous,...other.patch})===isSite({...target,...clean})
+      }))throw Error('待审箱中已有这个网址，请先处理已有建议。')
+    }
     const item={id:randomUUID(),type,targetId:targetId||'',title:clean.title||target.title,patch:clean,
       createdAt:new Date().toISOString(),reason,previous:target?Object.fromEntries(Object.keys(clean).map(k=>[k,target[k]??''])):null}
     if(db.prepare('SELECT COUNT(*) AS n FROM proposals').get().n>=128)throw Error('待审箱已满，请先在工作台审核。')
@@ -177,6 +187,14 @@ function reverse(db,obj,token){
  for(const {type,old,index} of changes.filter(c=>!c.after).sort((a,b)=>a.index-b.index))state[type].splice(index,0,old)
  if(removed.size){
   if(state.recent)state.recent=state.recent.filter(r=>!removed.has(r.id))
+  // Filing and opening do not create project references. Remove only the
+  // index entries for records undone here. Actual references still block undo.
+  const pref=state.settings
+  for(const key of ['sites','resources','docs','skills']){
+   for(const g of pref?.shelves?.[key]||[])if(Array.isArray(g.items))g.items=g.items.filter(id=>!removed.has(id))
+  }
+  if(pref?.shelves?.siteLoose)pref.shelves.siteLoose=pref.shelves.siteLoose.filter(id=>!removed.has(id))
+  if(pref?.promptRecent)pref.promptRecent=pref.promptRecent.filter(r=>!removed.has(r.id||r))
   const linked=v=>typeof v==='string'?removed.has(v):v&&typeof v==='object'&&(Array.isArray(v)?v.some(linked):Object.keys(v).some(k=>removed.has(k)||linked(v[k])))
   if(linked(state))throw Error('本次新增内容已被其他记录引用。请先解除关联再撤销。')
   for(const record of db.prepare('SELECT body FROM proposals').all())if(linked(JSON.parse(record.body)))throw Error('待审箱还有建议引用这些内容，请先处理关联建议。')

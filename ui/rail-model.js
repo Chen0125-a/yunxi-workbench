@@ -1,10 +1,12 @@
 // Sidebar editing is a transaction. The editor works on group names, stable IDs
 // and counts only. Text, file paths and project references never go into the form.
+import {resourceFolders,refile,remapTrash} from './resource-folders.js'
 import {indexTree,makeName,renameTree,leaf} from './doc-tree.js'
 import {sceneOf,moveToScene,revise,unfiled,normal} from './prompt-index.js'
 
 const defaults={
  prompts:[['home','场景概览'],['all','全部提示词'],['recent','最近使用'],['star','我的星标'],['templates','工作流模板'],['trash','回收站']],
+ sites:[['web','全部网站'],['star','星标网站'],['waiting','待整理'],['trash','回收站']],
  resources:[['home','素材概览'],['all','全部素材'],['star','我的星标'],['waiting','待整理'],['web','资源网站'],['trash','回收站']],
  docs:['全部文档','收藏','最近打开','待整理','路径异常'].map(name=>[name,name]),
  skills:[['fav','我的收藏']],
@@ -38,8 +40,8 @@ export function makeDraft(db,type,context={}){
   add('scene','使用场景','场景',scenes,'这里的顺序也用于首页场景卡片。')
   add('category','分类','分类',categories(db).map(k=>row(k,db.prompts.filter(r=>categoryList(r.category).includes(k)).length)),'分类和使用场景可以分别整理。')
  }
- if(type==='resources'){
-  add('resources','我的分类','分类',prefs.shelves.resources.map(g=>row(g.name,g.items.length)),'包括素材和网站。只整理分类，原文件留在原位。')
+ if(type==='resources'||type==='sites'){
+  add(type,type==='sites'?'网站分类':'素材分类','分类',resourceFolders(db)[type].map(g=>row(g.name,g.items.length)),type==='sites'?'这里的顺序也用于全部网站。删除分类会保留网站。':'只整理素材，原文件留在原位。网站有独立的分类。')
  }
  if(type==='docs'){
   const folders=structuredClone(prefs.shelves.docs)
@@ -82,7 +84,7 @@ export function makeDraft(db,type,context={}){
   }else{
    const max=key==='quick'?18:key==='skills'?36:32
    if(!normal(name)||name.length>max)throw Error('请用 1 到 '+max+' 个字符填写'+noun+'名称。')
-   const reserved={scene:[unfiled,'未分类'],category:['未分类','全部分类'],resources:['未分类','全部分类','全部',unfiled],flows:['其他'],skills:['我的收藏']}[key]||[]
+   const reserved={scene:[unfiled,'未分类'],category:['未分类','全部分类'],resources:['未分类','全部分类','全部',unfiled],sites:['未分类','全部分类','全部',unfiled],flows:['其他'],skills:['我的收藏']}[key]||[]
    if(reserved.some(v=>normal(v)===normal(name)))throw Error('这个名称已用于导航，请换一个。')
    if(key==='category'&&/[,，、;；]/.test(name)||key==='scene'&&/\s+·\s+/.test(name))throw Error('名称不能含有分隔符。')
    if(items.some(r=>r!==item&&normal(r.name)===normal(name)))throw Error('已有同名'+noun+'，请换一个名称。')
@@ -133,15 +135,12 @@ export function makeDraft(db,type,context={}){
    const quick=get('quick').items
    settings.sidebarViews={...prefs.sidebarViews,[type]:quick.map(({id,name,hidden})=>({id,name,hidden}))}
   }
-  if(changed('docs')||changed('resources')){
-   const shelves={...prefs.shelves}
-   if(changed('docs'))shelves.docs=get('docs').items
-   if(changed('resources')){
-    const items=get('resources').items
-    shelves.resources=items.map(r=>({name:r.name,items:prefs.shelves.resources.filter(g=>target('resources',g.name)===r.name).flatMap(g=>g.items)}))
-    if(prefs.resourceTrash)settings.resourceTrash=prefs.resourceTrash.map(t=>({...t,group:target('resources',t.group)}))
-   }
-   settings.shelves=shelves
+  if(changed('docs'))settings.shelves={...prefs.shelves,docs:get('docs').items}
+  if(changed('resources')||changed('sites')){
+   const groups=resourceFolders(db)[type]
+   const list=get(type).items.map(r=>({name:r.name,items:groups.filter(g=>target(type,g.name)===r.name).flatMap(g=>g.items)}))
+   settings.shelves=refile(db,type,list)
+   if(prefs.resourceTrash)settings.resourceTrash=remapTrash(prefs.resourceTrash,type,name=>target(type,name))
   }
   if(changed('scene')||changed('category')){
    if(changed('scene'))settings.promptScenes=get('scene').items.map(x=>x.name)

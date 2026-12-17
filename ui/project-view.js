@@ -1,8 +1,11 @@
-import {categories,mediaKind,ext,where,clean,skillName} from './project-parts.js'
+import {siteMark,paintMarks} from './site-browser.js'
+import {siteHost} from './resource-folders.js'
+import {categories,mediaKind,ext,where,clean,skillName,classify} from './project-parts.js'
 import {icon,mediaURL,modal,closeModal,go,copy,openPath} from './core.js'
 const e=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const cut=(s,n=94)=>String(s||'').length>n?s.slice(0,n-1)+'…':s||''
 const cat=k=>categories[k][0]
+const domain=r=>r?.url&&!r.path&&classify(r)==='site'?siteHost(r.url):''
 const info=(o)=>o.group==='other'?o.r.use:o.group==='tech'?o.r?'项目登记':o.evidence.some(s=>s.startsWith('文件'))?'源文件':'步骤提及':o.group==='skill'?'Skill':mediaKind(o.r?.path)||ext(o.r?.path).toUpperCase()||cat(o.group)
 const photo=(r,full=false)=>{
  const path=r?.path,kind=mediaKind(path)
@@ -44,10 +47,12 @@ export function mountParts(root,rows,state,board,history,act,manageRef){
   const r=o.r,thumb=photo(r,true),src=where(r),i=r?.i
   const local=!history&&r&&i!=null&&!r.missing&&!['file','url','idea'].includes(r.type)
   const canEdit=!history&&i!=null&&r?.manual>=0
-  const steps=o.steps
+  const steps=o.steps,site=domain(r)
   const box=modal(o.name,`<section class="pc-detail">
+   ${site?'<div class="ws-heading">'+siteMark(r)+'<b>'+e(siteHost(r.url))+'</b></div>':''}
    ${thumb?`<div class="pc-movie">${thumb}</div>`:''}
    <small>${e(cat(o.group))} · ${e(r?.use||info(o))}</small>
+   ${site&&r.desc&&r.desc!==o.sub?`<p>${e(r.desc)}</p><h3>在这个项目里</h3>`:''}
    ${o.sub?`<p>${e(o.sub)}</p>`:''}
    ${o.group==='skill'&&skillName(r)?`<code>${e(skillName(r))}</code>`:''}
    ${r?.title&&r.title!==o.name&&o.group!=='archive'?`<small>原名　${e(r.title)}</small>`:''}
@@ -55,12 +60,13 @@ export function mountParts(root,rows,state,board,history,act,manageRef){
    ${r?.body?`<details><summary>查看原文</summary><p>${e(r.body)}</p></details>`:''}
    ${steps.length?`<h3>关联步骤</h3><div class="pc-jumps">${steps.map(t=>`<button data-step="${e(t.id)}">${e(t.label)} ${icon('arrow-up-right',15)}</button>`).join('')}</div>`:history&&r?.from?.length?`<small>${e(r.from.join('、'))}</small>`:''}
    ${o.evidence.length?`<details open><summary>判断依据</summary><div class="pc-evidence">${o.evidence.map(t=>`<p>${e(t)}</p>`).join('')}</div></details>`:''}
-   ${src?`<details><summary>文件位置或链接</summary><p>${e(src)}</p></details>`:''}
-   <footer>${src?act('file','打开或定位','external-link'):''}${local?act('entry','查看原条目','book-open'):''}
-    ${r?.body||r?.source?act('copy','复制'+(r.body?'原文':'来源'),'copy'):''}
+   ${src?`<details><summary>${site?'完整网址':'文件位置或链接'}</summary><p>${e(src)}</p></details>`:''}
+   <footer>${src?act('file',r?.url&&!r.path?'打开网站':'打开或定位','external-link'):''}${local?act('entry','查看原条目','book-open'):''}
+    ${site?act('copy-link','复制链接','copy'):r?.body||r?.source?act('copy','复制'+(r.body?'原文':'来源'),'copy'):''}
     ${canEdit?act('ref-edit','编辑关联','pencil')+act('ref-detach','解除关联','unlink','pj-icon'):''}</footer>
    </section>`,thumb?795:600)
-  box.addEventListener('error',ev=>{if(ev.target.matches('img,video,audio'))ev.target.parentNode.textContent='预览不可用，可检查文件位置。'},true)
+  if(r?.url)paintMarks(box)
+  box.addEventListener('error',ev=>{if(!ev.target.closest?.('[data-mark]')&&ev.target.matches('img,video,audio'))ev.target.parentNode.textContent='预览不可用，可检查文件位置。'},true)
   box.onclick=ev=>{
    const button=ev.target.closest('button')
    if(!button)return
@@ -68,6 +74,7 @@ export function mountParts(root,rows,state,board,history,act,manageRef){
    switch(button.dataset.pj){
     case 'file':return openPath(src)
     case 'entry':closeModal();return go(r.type,{id:r.id})
+    case 'copy-link':return copy(src)
     case 'copy':return copy(r.body||r.source)
     case 'ref-edit':case 'ref-detach':closeModal();return manageRef(button.dataset.pj,i)
    }
@@ -89,7 +96,7 @@ export function mountParts(root,rows,state,board,history,act,manageRef){
  input.value=state.q
  const render=()=>{
   const k=state.key,terms=state.q.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const match=o=>{const text=[o.name,o.r?.title,o.sub,where(o.r),o.r?.reason,o.r?.use,o.r?.id,cat(o.group),o.steps.map(t=>t.label),o.evidence].join(' ').toLowerCase();return terms.every(t=>text.includes(t))}
+  const match=o=>{const text=[o.name,o.r?.title,o.sub,o.r?.desc,where(o.r),o.r?.reason,o.r?.use,o.r?.id,cat(o.group),o.steps.map(t=>t.label),o.evidence].join(' ').toLowerCase();return terms.every(t=>text.includes(t))}
   const filtered=terms.length?rows.filter(o=>match(o)):rows
   const found=terms.length&&!state.narrow?filtered.filter(o=>o.group!=='archive'||!rows.some(r=>r.group!=='archive'&&r.r===o.r)):filtered.filter(o=>o.group===k)
   const global=terms.length&&!state.narrow
@@ -97,19 +104,20 @@ export function mountParts(root,rows,state,board,history,act,manageRef){
   state.page=Math.min(Math.max(0,state.page),total-1)
   const nav=(id,name,num)=>`<button data-group="${id}" aria-pressed="${id===(global?'all':k)}">${icon(categories[id]?.[1]||'search',17)}<span>${e(name)}</span><small>${num}</small></button>`
   const y=rail.scrollTop
-  rail.innerHTML=(terms.length?nav('all','全部匹配',filtered.filter(o=>o.group!=='archive'||!rows.some(r=>r.group!=='archive'&&r.r===o.r)).length):'')+groups.map(g=>nav(g,cat(g),byGroup(filtered,g).length)).join('')
+  rail.innerHTML=(terms.length?nav('all','全部匹配',filtered.filter(o=>o.group!=='archive'||!rows.some(r=>r.group!=='archive'&&r.r===o.r)).length):'')+groups.filter(g=>!terms.length||byGroup(filtered,g).length||!global&&g===k).map(g=>nav(g,cat(g),byGroup(filtered,g).length)).join('')
   rail.scrollTop=y
   const page=found.slice(state.page*8,state.page*8+8)
   tools.innerHTML=`<div><b>${global?'搜索结果':cat(k)}</b><small>${global?found.length+' 项':categories[k][2]}</small></div>${!history&&!global&&k==='archive'?act('add-files','关联档案','plus'):''}
   ${total>1?`<div class="pc-pager"><button aria-label="上一页" data-skip="-1" ${state.page===0?'disabled':''}>${icon('chevron-left',16)}</button>${state.page+1} / ${total}<button aria-label="下一页" data-skip="1" ${state.page+1===total?'disabled':''}>${icon('chevron-right',16)}</button></div>`:''}`
   list.innerHTML=page.map(o=>{
-   const img=photo(o.r)
+   const img=photo(o.r),host=domain(o.r)
    return `<article class="pc-row"><button data-part="${o.index}" class="pc-main">
-   ${img?`<span class="pc-preview">${img}</span>`:iconBox(o.group)}
-   <span><strong>${e(o.name)}</strong><small>${o.group==='skill'&&skillName(o.r)?e(skillName(o.r))+' · ':''}${e(cut(o.sub||o.evidence[0]||o.r?.title||info(o),105))}</small></span>
-   <em>${e(info(o))}</em></button>
+   ${img?`<span class="pc-preview">${img}</span>`:host?siteMark(o.r):iconBox(o.group)}
+   <span><strong>${e(o.name)}</strong><small>${o.group==='skill'&&skillName(o.r)?e(skillName(o.r))+' · ':''}${e(cut(host&&o.r.desc||o.sub||o.evidence[0]||o.r?.title||info(o),105))}</small></span>
+   <em${host?' class="pc-domain" title="'+e(host)+'"':''}>${e(host?(o.group==='other'?info(o)+' · ':'')+host:info(o))}</em></button>
    ${o.steps.length?`<button class="pc-step" data-part="${o.index}" title="查看关联步骤">${icon('workflow',15)}${o.steps.length} 步</button>`:`<button class="pc-step" data-part="${o.index}" aria-label="查看详情">${icon('chevron-right',16)}</button>`}</article>`
   }).join('')||`<div class="pj-none">${terms.length?'没有匹配项，请试试其他名称或用途。':'还没有相关记录。'}</div>`
+  if(list.querySelector('[data-mark]'))paintMarks(list)
   list.scrollTop=0
  }
  input.oninput=()=>{state.q=input.value;state.page=0;state.narrow=false;render()}

@@ -1,10 +1,13 @@
 import {db,modal,closeModal,icon,label,esc,routes} from './core.js'
+import {isSite} from './resource-folders.js'
+import {siteMark,paintMarks} from './site-browser.js'
 import {filed} from './shelves.js'
 const sources=['notes','projects','flows','docs','skills','resources','prompts','templates']
 const normalize=x=>String(x??'').normalize('NFKC').toLowerCase().trim()
 const line=x=>String(x??'').replace(/\s+/g,' ').trim()
 function rowFor(type,o){
  const k=type==='templates'?'flows':type
+ if(type==='resources'&&isSite(o))return {title:label(o),type:k,arg:{id:o.id},kind:'资源网站',site:o,sub:line(o.desc||filed(type,o)),stamp:o.updated||0}
  return {title:label(o),type:k,arg:type==='templates'?{templateId:o.id}:{id:o.id},kind:type==='templates'?'流程模板':routes[k][0],stamp:o.updated||0}
 }
 function find(q){
@@ -28,15 +31,16 @@ function find(q){
      if(!parts.every(p=>index.includes(p)))continue
    }
    const matched=fields.find(f=>parts.some(p=>normalize(f).includes(p))&&line(f)!==base.title)
-   const text=line(matched||filed(type,o)||o.category||o.stage||o.path||o.desc)
+   const text=line(base.site&&o.desc||matched||o.desc||filed(type,o)||o.category||o.stage||o.path)
    const start=Math.max(0,Math.min(...parts.map(p=>normalize(text).indexOf(p)).filter(i=>i>=0),text.length)-21)
-   const sub=(matched&&start?'…'+text.slice(start):text).slice(0,150)
+   const sub=base.site?text.slice(0,150):(matched&&start?'…'+text.slice(start):text).slice(0,150)
    // Original notes outrank a canvas with the same inherited name.
    const inherited=type==='flows'&&o.noteId&&byId.get(o.noteId)?.slice(0,56)===title
    rows.push({...base,sub,score:exact?(inherited?5.5:6):head?(title.startsWith(parts[0])?5:4):parts.every(p=>tags.includes(p))?2:1})
  }
+ if(parts.some(p=>p.includes('网'))&&parts.every(p=>'资源网站'.includes(p)))rows.push({type:'resources',arg:{web:true},title:'资源网站',sub:'按用途分类浏览网站',kind:'前往',score:7,stamp:0})
  for(const [type,[title]] of Object.entries(routes)){
-   if(parts.every(p=>normalize(title).includes(p)))rows.push({type,title,arg:{},kind:'前往',score:normalize(title)===normalize(q)?7:3,stamp:0})
+   if(parts.every(p=>normalize(title).includes(p)))rows.push({type,title,arg:type==='resources'?{web:false}:{},kind:'前往',score:normalize(title)===normalize(q)?7:3,stamp:0})
  }
  return rows.sort((a,b)=>b.score-a.score||b.stamp-a.stamp)
 }
@@ -46,12 +50,13 @@ export function openFinder(state,open){
  const q=panel.querySelector('input'),hint=panel.querySelector('#hits'),list=panel.querySelector('.results')
  let i=0,rows=[],shown=0
  function extend(){
-  const chunk=rows.slice(shown,shown+48).map(({type,title,kind,sub},n)=>{
+  const chunk=rows.slice(shown,shown+48).map(({type,title,kind,sub,site},n)=>{
    const j=n+shown
-   return `<button data-i="${j}" role="option" id="hit${j}" aria-selected="false" tabindex="-1">${icon(routes[type][1])}<span><b>${esc(title)}</b>${sub?'<em>'+esc(sub)+'</em>':''}</span><small>${esc(kind)}</small></button>`
+   return `<button data-i="${j}" role="option" id="hit${j}" aria-selected="false" tabindex="-1">${site?siteMark(site):icon(routes[type][1])}<span><b>${esc(title)}</b>${sub?'<em>'+esc(sub)+'</em>':''}</span><small>${esc(kind)}</small></button>`
   })
   shown+=chunk.length
   list.insertAdjacentHTML('beforeend',chunk.join(''))
+  if(list.querySelector('[data-mark]'))paintMarks(list)
  }
  function activate(idx,scroll=true){
   const old=list.children[i]

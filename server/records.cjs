@@ -2,6 +2,7 @@
 // MCP proposals may only change plain, reviewable fields. No install, execute, delete, share or approve tools.
 const {randomUUID}=require('node:crypto')
 const {win32}=require('node:path')
+const {siteKey,isSite}=require('../ui/resource-folders.js')
 const delivery=require('./delivery.cjs')
 const {skillOrigins,displayFields,skillFields}=require('./workflow.cjs')
 const base=['title','desc','category','tags']
@@ -79,7 +80,20 @@ function validate(type,patch,row,state){
   if(type==='skills'&&Object.hasOwn(copy,'origin')&&!skillOrigins.includes(copy.origin))throw Error('请选择技能来源类型。')
   if(type==='skills'&&!merged.desc?.trim())throw Error('技能需要功能与用途描述 desc。')
   if(type==='skills'&&!['Skill','技术','工具','技能包'].includes(merged.kind||'Skill'))throw Error('技能 kind 应为 Skill、技术、工具或技能包。')
-  if(type==='resources'&&(!['素材','网站'].includes(merged.kind||'素材')||merged.kind==='网站'&&!merged.url))throw Error('资源 kind 需为素材或网站，网站必须填写 url。')
+  if(type==='resources'){
+    if(!['素材','网站'].includes(merged.kind||'素材'))throw Error('资源 kind 需为素材或网站。')
+    if(isSite(merged)){
+      if(!siteKey(merged.url))throw Error('网站需要不含登录信息的 http:// 或 https:// 完整网址。')
+      if(!merged.desc?.trim()&&(!isSite(row)||'desc' in copy))throw Error('请在 desc 用一句话写明网站能做什么。')
+      if(merged.path&&(!isSite(row)||'path' in copy))throw Error('网站只登记网址，本机文件请另存为素材。')
+    }
+    if(merged.url&&(!row||row.url!==merged.url||isSite(row)!==isSite(merged))){
+      const key=siteKey(merged.url)
+      if(!key)throw Error('请填写完整的 HTTP 或 HTTPS 网址。')
+      if(state.resources.some(r=>r.id!==row?.id&&isSite(r)===isSite(merged)&&siteKey(r.url)===key))throw Error('这个网址已收录，请通过 targetId 修改原记录。')
+      if(state.settings?.resourceTrash?.some(t=>isSite(t.record)===isSite(merged)&&siteKey(t.record?.url)===key))throw Error('回收站中已经有这个网址，请先恢复。')
+    }
+  }
   if(type==='prompts'&&row?.kind==='模板')throw Error('请将改稿作为新收藏提交，确认后在桌面端另存为模板。')
   if(type==='skills'&&row)throw Error('已有技能请在工作台编辑。')
   return copy

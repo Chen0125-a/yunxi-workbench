@@ -20,6 +20,7 @@ export const categories={
  text:['文档与文案','file-text','说明、笔记、提示词和发布文案'],
  pack:['打包文件','package','成品包、源码包和压缩文件'],
  check:['检查记录','list-checks','测试结果、对照记录和文件清单'],
+ site:['资源网站','globe','项目实际使用的网站和在线工具'],
  misc:['其他资料','paperclip','其他已用资料'],
  other:['参考与备选','bookmark','参考、候选和已替换的条目，未计入已用技能'],
  archive:['项目档案','archive','项目归档的文件索引，包含未关联步骤的文件']
@@ -27,6 +28,7 @@ export const categories={
 export function classify(r){
  const k=ext(where(r)),role=r.skillType||r.kind
  if(r.type==='skills')return role==='Skill'||!role&&/(?:^|[\\/])SKILL\.md$/i.test(where(r))?'skill':['技术','项目经验','设计术语'].includes(role)?'method':'tech'
+ if(r.type==='url'||r.type==='resources'&&r.kind==='网站')return 'site'
  if(mediaKind(where(r)))return 'media'
  if(language[k]||/^(blend|obj|gltf|glb|fbx|stl|psd|ai|svg|svelte|unity|sh|bat|cmd|jsx|csproj)$/.test(k))return 'code'
  if(/^(zip|7z|rar|tar|gz|exe|msi)$/.test(k))return 'pack'

@@ -1,3 +1,6 @@
+import {isSite} from './resource-folders.js'
+import {siteMark,paintMarks} from './site-browser.js'
+import {filed} from './shelves.js'
 import {customize,bindSidebar,editSidebar} from './rail-editor.js'
 import {shortcuts,templateScenes} from './rail-model.js'
 import {resolveRecord} from './resource-index.js'
@@ -12,7 +15,7 @@ const e=v=>esc(String(v??'')), clone=v=>structuredClone(v)
 const refKey=r=>canonicalPath(where(resolveRef(r,db)))
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
 const states=['未开始','进行中','需修改','通过']
-const kinds={skills:'技能与工具',resources:'资源',prompts:'提示词',notes:'便签',docs:'知识库',file:'文件',url:'链接',idea:'想法'}
+const kinds={skills:'技能与工具',resources:'素材',sites:'资源网站',prompts:'提示词',notes:'便签',docs:'知识库',file:'文件',url:'链接',idea:'想法'}
 const roles=['候选','参考','实际使用']
 const marks={候选:'◇',参考:'◌',实际使用:'◆'}
 const fields={goal:'要解决什么',input:'准备什么',action:'怎么做 · 技术与参数',output:'做出了什么',accept:'怎么检查'}
@@ -159,6 +162,7 @@ function projectTitle(id){return db.projects.find(p=>p.id===id)?.title||'未关�
 function projectOptions(id=''){return '<label>所属项目<select name="projectId">'+option('','暂不关联')+db.projects.map(p=>option(p.id,p.title+(p.status==='已归档'?' · 已归档':''),p.id===id)).join('')+'</select></label>'}
 function reference(type,o){
  const r={id:o.id,type,title:label(o),use:'候选'}
+ if(type==='resources'&&isSite(o))r.kind='网站'
  if(type==='prompts')Object.assign(r,{version:o.version||1,body:o.body||''})
  if(type==='file'||type==='url')Object.assign(r,{path:o.path,url:o.url})
  if(type==='idea'||type==='notes')r.body=o.body
@@ -166,6 +170,7 @@ function reference(type,o){
 }
 function resolve(r){return resolveRecord(db,r.type,r.id)}
 const libraryTypes=['resources','skills','prompts','docs','notes']
+const pickSource=type=>type==='sites'?'resources':type
 const createSpec=(t,name='',projectId='')=>projectOptions(projectId)+input('title','名称',name,'选已有项目可直接打开，或在这里输入新名称','autofocus')+input('newProject','同时新建项目（可选）','','填写后将关联到新项目')+input('domain','领域或场景',t?.domain||'通用')
 function newFlow(root,t,projectId=''){
  const p=db.projects.find(o=>o.id===projectId)
@@ -951,20 +956,20 @@ function editor(root,board,template,arg){
 
 
  function refsPanel(n){
-  const group=template?['prompts']:libraryTypes
+  const group=template?['prompts']:['resources','sites',...libraryTypes.slice(1)]
   if(template)pickType='prompts'
   return '<div class="wf-line wf-refselect"><select aria-label="引用类型" data-reftype>'+group.map(k=>option(k,kinds[k],k===pickType)).join('')+'</select>'+
    (!template&&pickType!=='notes'?btn('browse','打开库 →','wf-text'):'')+'</div>'+
    '<input data-search placeholder="搜索'+kinds[pickType]+'" aria-label="搜索引用" value="'+e(query)+'">'+
    (pickType==='prompts'?btn('more-prompts',allPrompts?'只看相关模板':'查看全部模板','wf-text'):'')+
    '<div class="wf-picks"></div>'+
-   (!template?'<div class="wf-line">'+btn('attach-file','本地文件','wf-text')+btn('attach-url','网页','wf-text')+btn('attach-idea','文字','wf-text')+'</div>':'')+
+   (!template?'<div class="wf-line">'+btn('attach-file','本地文件','wf-text')+btn('attach-url','手填网址','wf-text')+btn('attach-idea','文字','wf-text')+'</div>':'')+
    '<div class="wf-line"><b>引用 · '+n.refs.length+'</b><small>不复制原件</small></div>'+
    n.refs.map((r,i)=>{
     const o=resolve(r)
     const lost=!o&&libraryTypes.includes(r.type)
     const note=r.type==='prompts'?' · v'+(r.version||1)+(o&&o.version!==r.version?' · 已保留引用版本':''):''
-    return '<section class="wf-ref" data-index="'+i+'"><div class="wf-line"><small>'+e(kinds[r.type]||'引用')+e(note)+(lost?' · 原入口已移除':'')+'</small>'+tool('remove-ref','close','移除引用，不删除文件')+'</div><strong>'+e(r.title)+'</strong>'+
+    return '<section class="wf-ref" data-index="'+i+'"><div class="wf-line"><small>'+e(isSite(o||r)?'资源网站':kinds[r.type]||'引用')+e(note)+(lost?' · 原入口已移除':'')+'</small>'+tool('remove-ref','close','移除引用，不删除文件')+'</div>'+(isSite(o||r)?'<div class="ws-heading">'+siteMark(o||r)+'<strong>'+e(o?.title||r.title)+'</strong></div>':'<strong>'+e(r.title)+'</strong>')+
       (!template?'<select data-use aria-label="使用情况">'+roles.map(s=>option(s,marks[s]+' '+s,r.use===s)).join('')+'</select><input data-reason placeholder="选用理由或用途" aria-label="选用理由" value="'+e(r.reason)+'">':'')+
       (r.type==='prompts'?'<label class="wf-field">'+(template?'模板版本快照':'仅改此项目')+'<textarea rows="5" data-prompt '+(template?'readonly':'')+'>'+e(r.body)+'</textarea></label>':
         r.type==='idea'?'<p>'+e(r.body)+'</p>':(o?.path||o?.url||r.path||r.url?btn('view-ref','打开引用','wf-text'):'')+(o?btn('goto-ref','查看条目','wf-text'):''))+
@@ -979,11 +984,16 @@ function editor(root,board,template,arg){
    const key=[o.title,o.scene,o.stage,o.category,o.tags].filter(Boolean).join(' ').toLowerCase()
    return key.split(/[\s,，、]+/).filter(Boolean).some(t=>tokens.includes(t)||t.length>=2&&Array.from({length:t.length-1},(_,i)=>t.slice(i,i+2)).some(pair=>tokens.includes(pair)))
   }
-  const list=(db[pickType]||[]).filter(o=>{
+  const source=pickSource(pickType)
+  const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const list=(db[source]||[]).filter(o=>{
+   if(source==='resources'&&isSite(o)!==(pickType==='sites'))return false
    if(pickType==='prompts'&&(o.kind!=='模板'||!allPrompts&&!query&&!matches(o)))return false
-   return [o.title,o.body,o.scene,o.stage,o.usage,o.desc,o.category,o.tags,o.url].join(' ').toLowerCase().includes(query.toLowerCase())
+   const text=[o.title,o.body,o.scene,o.stage,o.usage,o.desc,filed(source,o),o.category,o.tags,o.url].join(' ').toLowerCase()
+   return terms.every(t=>text.includes(t))
   })
-  box.innerHTML=list.map(o=>'<button type="button" data-act="pick" data-id="'+e(o.id)+'" draggable="true" title="单击加入，或拖到画布上的步骤"><span>'+e(label(o))+'</span><small>'+(active.refs.some(r=>r.id===o.id&&r.type===pickType)?'已加':'＋')+'</small></button>').join('')||'<small>'+(query?'未找到，试试清除搜索。':pickType==='prompts'&&!allPrompts?'暂无相关模板，可查看全部模板。':'这里还没有可选条目。')+'</small>'
+  box.innerHTML=list.map(o=>'<button type="button" data-act="pick" data-id="'+e(o.id)+'" draggable="true" title="'+e(isSite(o)?o.desc||o.title:'单击加入，或拖到画布上的步骤')+'">'+(isSite(o)?siteMark(o):'')+'<span>'+e(label(o))+(isSite(o)?'<em>'+e(o.desc||o.url)+'</em>':'')+'</span><small>'+(active.refs.some(r=>r.id===o.id&&r.type===source)?'已加':'＋')+'</small></button>').join('')||'<small>'+(query?'未找到，试试清除搜索。':pickType==='prompts'&&!allPrompts?'暂无相关模板，可查看全部模板。':'这里还没有可选条目。')+'</small>'
+  if(pickType==='sites')paintMarks(box)
  }
  function inspect(keep=false){
   const n=active
@@ -1018,6 +1028,7 @@ function editor(root,board,template,arg){
   if(checkedOpen&&$('.fm-checks'))$('.fm-checks').open=true
   if(prevScroll)$('.wf-scroll').scrollTop=prevScroll
   $('.wf-scroll').onscroll=ev=>{v.scroll=ev.target.scrollTop}
+  if(side.querySelector('[data-mark]'))paintMarks(side)
   picks()
  }
  function handoff(n,preview=false){
@@ -1025,7 +1036,7 @@ function editor(root,board,template,arg){
   const refs=n.refs.map((r,i)=>{
    const origin=resolve(r)
    const path=origin?.url||origin?.path||r.url||r.path||origin?.source||origin?.install
-   return ['['+(r.use||'候选')+'] '+(kinds[r.type]||'引用')+' · '+r.title+(r.version?' · v'+r.version:''),labels[i],r.reason,path,r.body].filter(Boolean).join('\n')
+   return ['['+(r.use||'候选')+'] '+(isSite(origin||r)?'资源网站':kinds[r.type]||'引用')+' · '+(isSite(origin)?origin.title:r.title)+(r.version?' · v'+r.version:''),labels[i],r.reason,path,r.body].filter(Boolean).join('\n')
   })
   const phase=sectionFor(b,n.id,arg.sectionId)
   const sections={'当前任务':b.title+' / '+n.title,'所属阶段':phase?.title,'原始想法':[phase?.originalTitle||b.originalTitle,phase?.original||b.original].filter(Boolean).join('\n'),'项目背景':b.confirmed||phase?.confirmed,'待确认':b.hypothesis,
@@ -1049,7 +1060,7 @@ function editor(root,board,template,arg){
   if(!fresh.length){toast('未加入，引用已存在或类型不适用');return}
   checkpoint();if(n.status==='通过')invalidate(b,n,'步骤引用变化')
   n.refs.push(...fresh);fileKey='';active=n;selected=new Set([n.id]);panelHidden=false;tab='refs'
-  touch();graph();inspect();fit(true);toast('已加入 '+fresh.length+' 条引用')
+  follow=false;v.autofit=false;touch();graph();inspect();toast('已加入 '+fresh.length+' 条引用')
  }
  function attachItem(n,type,id){
   if(!libraryTypes.includes(type))return
@@ -1334,7 +1345,7 @@ function editor(root,board,template,arg){
    case 'template':appendTemplate();break
    case 'open-note':go('notes',{id:b.noteId});break
    case 'from-note':addReferences(n,[clone(b.originalRefs[+act.dataset.source])]);break
-   case 'library':fileKey='';if(!n){toast('请先新建步骤');break}panelHidden=false;tab='refs';touch(false);paint();fit(true);break
+   case 'library':fileKey='';if(!n){toast('请先新建步骤');break}panelHidden=false;tab='refs';follow=false;v.autofit=false;touch(false);paint();break
    case 'tab':
     if(tab===act.dataset.tab)break
     tab=act.dataset.tab;v.scroll=0;touch(false);inspect()
@@ -1349,8 +1360,8 @@ function editor(root,board,template,arg){
    case 'pass':setStatus(n,'通过');break
    case 'revise':setStatus(n,'需修改');break
    case 'more-prompts':allPrompts=!allPrompts;query='';inspect();break
-   case 'pick':attachItem(n,pickType,act.dataset.id);break
-   case 'browse':go(pickType,{pickFor:{flowId:b.id,nodeId:n.id,scene:b.domain,stage:n.title,query,allPrompts}});break
+   case 'pick':attachItem(n,pickSource(pickType),act.dataset.id);break
+   case 'browse':go(pickSource(pickType),{web:pickType==='sites',pickFor:{flowId:b.id,nodeId:n.id,scene:b.domain,stage:n.title,query,allPrompts}});break
    case 'attach-file':{const files=await pick('files');if(host.isConnected&&n===active)addFiles(n,files)}break
    case 'attach-url':
    case 'attach-idea':{
@@ -1541,7 +1552,7 @@ function editor(root,board,template,arg){
  side.ondragstart=ev=>{
   const item=ev.target.closest('[data-act=pick]')
   if(!item)return
-  ev.dataTransfer.setData('application/x-yunxi-ref',JSON.stringify({id:item.dataset.id,type:pickType}))
+  ev.dataTransfer.setData('application/x-yunxi-ref',JSON.stringify({id:item.dataset.id,type:pickSource(pickType)}))
   ev.dataTransfer.effectAllowed='copy'
  }
  stage.ondragover=ev=>{
@@ -1613,6 +1624,7 @@ function editor(root,board,template,arg){
   $('.wf-scroll')?.scrollTo(0,scroll)
   if(arg.attach&&active&&!template){
    const a=arg.attach;arg.attach=null
+   if(a.type==='resources'&&isSite(resolve(a)))pickType='sites'
    if((arg.nodeId&&!byId(arg.nodeId))||(arg.id&&arg.id!==b.id)){toast('原步骤已改变，未加入引用。');return}
    if(arg.nodeId)active=byId(arg.nodeId)
    if(a.type==='skills'&&Array.isArray(a.ids)){

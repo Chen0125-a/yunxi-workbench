@@ -251,7 +251,7 @@ function search(state){
  hideMenu()
  openFinder(state,(type,arg,context)=>{
   const prev=active
-  if(type===active.type&&!arg.id&&!arg.templateId)return
+  if(type===active.type&&!Object.keys(arg).length)return
   prev.searching=true
   try{go(type,arg)}finally{delete prev.searching}
   if(prev!==active){active.originSearch=context;header()}

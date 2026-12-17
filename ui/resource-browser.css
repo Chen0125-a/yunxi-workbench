@@ -88,6 +88,7 @@
 .rx-grid .rx-frame{width:100%;aspect-ratio:1.58}
 .rx-grid .rx-caption{padding:9px 11px 0;line-height:21px}
 .rx-grid .rx-caption small{display:none}
+.rx-grid .rx-caption small.rx-origin{display:block;margin-top:2px;font-size:12px;color:var(--secondary)}
 .rx-grid .rx-stamp{display:block;font-size:11px;letter-spacing:.03em;line-height:34px;height:37px;color:var(--muted);padding-left:11px}
 .rx-grid .li-rowactions{position:absolute;bottom:4px;right:6px;gap:0;padding:0}
 .rx-item .li-rowactions:empty{display:none}

@@ -1,3 +1,6 @@
+import {siteMark,paintMarks} from './site-browser.js'
+import {isSite,siteHost,siteKey} from './resource-folders.js'
+import {filed} from './shelves.js'
 import {resolveRecord} from './resource-index.js'
 
 // Drafts become real records on the first meaningful character or reference.
@@ -21,7 +24,7 @@ const brief=n=>{
 const bt=(action,text,symbol,classes='iconbtn',extra='')=>`<button type="button" class="${classes}" data-n="${action}" title="${esc(text)}" aria-label="${esc(text)}" ${extra}>${symbol?icon(symbol,17):''}${classes.includes('iconbtn')?'':esc(text)}</button>`
 const normal=(ref)=>{
  const target=ref.type==='docs'||ref.type==='resources'?resolveRecord(db,ref.type,ref.id):null
- return target?{...ref,path:target.path||'',url:target.url||'',title:label(target)}:ref
+ return target?{...ref,path:target.path||'',url:target.url||'',title:label(target),kind:target.kind,desc:target.desc}:ref
 }
 const noteName=n=>n.title?.trim()||n.body?.trim().slice(0,110).split('\n')[0]||(n.refs?.length?normal(n.refs[0]).title:'')||'无标题便签'
 const canSave=n=>!!(n?.title?.trim()||n?.body?.trim()||n?.refs?.length)
@@ -120,7 +123,7 @@ export function renderNotes(root,arg={}){
   const terms=norm(search.value).split(/\s+/).filter(Boolean)
   if(!terms.length)return ordered()
   return ordered().filter(n=>{
-   const text=norm([n.title,n.body,n.category,n.task?.done?'已完成':'',...(n.refs||[]).map(ref=>{const r=normal(ref);return [r.title,r.path,r.url].join(' ')})].join(' '))
+   const text=norm([n.title,n.body,n.category,n.task?.done?'已完成':'',...(n.refs||[]).map(ref=>{const r=normal(ref);return [r.title,r.path,r.url,r.desc].join(' ')})].join(' '))
    return terms.every(term=>text.includes(term))
   })
  }
@@ -190,13 +193,14 @@ export function renderNotes(root,arg={}){
   parent.hidden=!current.refs?.length
   parent.innerHTML=(current.refs||[]).map((ref,index)=>{
    const r=normal(ref)
-   const image=isImage(r.path)?`<img src="${esc(mediaURL(r.path))}" alt="">`:''
+   const image=isSite(r)?siteMark(r):isImage(r.path)?`<img src="${esc(mediaURL(r.path))}" alt="">`:''
    return `<div class="nt-ref">
     <button data-n="inspect" type="button" data-i="${index}" title="${esc(r.path||r.url||r.title)}">
       ${image||icon(r.url?'link':isMovie(r.path)?'video':'file-text',16)}<span>${esc(r.title||basename(r.path)||r.url)}</span>
     </button>${bt('detach','移除附件引用','x','iconbtn',`data-i="${index}"`)}
    </div>`
   }).join('')
+  if(parent.querySelector('[data-mark]'))paintMarks(parent)
  }
  function retain(){
   if(!draft)anchors.set(current.id,{start:body.selectionStart,end:body.selectionEnd,direction:body.selectionDirection,scroll:body.scrollTop})
@@ -386,7 +390,7 @@ export function renderNotes(root,arg={}){
   const refs=note.refs??=[]
   let count=0
   for(const r of items){
-   if(refs.some(x=>x.type===r.type&&x.id===r.id||r.path&&norm(normal(x).path)===norm(r.path)||r.url&&r.url===normal(x).url))continue
+   if(refs.some(x=>x.type===r.type&&x.id===r.id||r.path&&norm(normal(x).path)===norm(r.path)||r.url&&(r.url===normal(x).url||siteKey(r.url)&&siteKey(r.url)===siteKey(normal(x).url))))continue
    refs.push({...r,use:'参考'});count++
   }
   return count
@@ -418,7 +422,7 @@ export function renderNotes(root,arg={}){
    ev.preventDefault()
    let url
    try{url=new URL(form.elements.url.value.trim())}catch{}
-   if(!url||!['https:','http:'].includes(url.protocol)||url.username||url.password){
+   if(!url||!siteHost(form.elements.url.value.trim())){
     form.querySelector('p').textContent='请输入不含登录信息的 http 或 https 链接。';return
    }
    const name=form.elements.title.value.trim()||url.hostname
@@ -428,32 +432,40 @@ export function renderNotes(root,arg={}){
  }
  function sourcePicker(){
   const panel=modal('关联现有资料',`<div class="nt-prompt">
-   <div class="nt-inline"><select aria-label="资料库"><option value="resources">资源库</option><option value="docs">知识库</option></select>
-   <input aria-label="搜索资料" type="search" placeholder="搜索名称、标签或地址"></div>
+   <div class="nt-inline"><select aria-label="资料库"><option value="resources">素材</option><option value="sites">资源网站</option><option value="docs">知识库</option></select>
+   <input aria-label="搜索资料" type="search" placeholder="搜索名称、用途、分类或地址"></div>
    <div class="nt-choices"></div></div>`)
   const type=panel.querySelector('select'),q=panel.querySelector('input'),opts=panel.querySelector('.nt-choices')
   let max=60
+  const source=()=>type.value==='sites'?'resources':type.value
   function draw(){
-   const matches=db[type.value].filter(r=>norm([r.title,r.path,r.url,r.desc,r.tags].join(' ')).includes(norm(q.value)))
-   opts.innerHTML=matches.slice(0,max).map(r=>`<button type="button" data-id="${esc(r.id)}">${icon(r.url?'link':'file-text',17)}
-   <span>${esc(label(r))}<small>${esc(r.path||r.url||r.desc)}</small></span>${icon('plus',15)}</button>`).join('')+
+   const k=source(),sites=type.value==='sites',terms=norm(q.value).split(/\s+/).filter(Boolean)
+   const matches=db[k].filter(r=>{
+    if(k==='resources'&&isSite(r)!==sites)return false
+    const text=norm([r.title,r.path,r.url,r.desc,r.tags,r.category,filed(k,r)].join(' '))
+    return terms.every(term=>text.includes(term))
+   })
+   opts.innerHTML=matches.slice(0,max).map(r=>`<button type="button" data-id="${esc(r.id)}">${sites?siteMark(r):icon(r.url?'link':'file-text',17)}
+   <span>${esc(label(r))}<small>${esc(sites?[siteHost(r.url),r.desc||'未填写用途'].join(' · '):r.path||r.url||r.desc)}</small></span>${icon('plus',15)}</button>`).join('')+
     (matches.length>max?bt('extra','显示更多','','btn'):'')||'<div class="empty">没有匹配的资料，可以换一个库查找。</div>'
+   if(sites)paintMarks(opts)
   }
   opts.onclick=ev=>{
    const row=ev.target.closest('button')
    if(row?.dataset.n==='extra'){max+=60;draw();return}
-   const r=row&&db[type.value].find(x=>x.id===row.dataset.id)
+   const r=row&&db[source()].find(x=>x.id===row.dataset.id)
    if(!r)return
-   closeModal();addRefs([{type:type.value,id:r.id,title:label(r),path:r.path,url:r.url}])
+   closeModal();addRefs([{type:source(),id:r.id,title:label(r),path:r.path,url:r.url}])
   }
-  type.onchange=q.oninput=()=>{max=60;draw()};draw();q.focus()
+  type.onchange=()=>{q.value='';max=60;draw();q.focus()}
+  q.oninput=()=>{max=60;draw()};draw();q.focus()
  }
  function inspect(index){
   const note=current,ref=note.refs[index],r=normal(ref),p=r.path||r.url
   const record=['docs','resources'].includes(r.type)&&db[r.type].some(item=>item.id===r.id)
   const media=isImage(r.path)?`<img alt="" src="${esc(mediaURL(p))}">`:isMovie(r.path)?`<video controls preload="metadata" src="${esc(mediaURL(p))}"></video>`:''
   const panel=modal('附件与引用',`<div class="nt-prompt nt-preview">
-   <b>${esc(r.title||'资料')}</b>${media}
+   ${isSite(r)?'<div class="ws-heading">'+siteMark(r)+'<b>'+esc(r.title)+'</b></div><div>'+esc(r.desc||'未填写用途')+'</div>':'<b>'+esc(r.title||'资料')+'</b>'}${media}
    <span>${esc(p||'没有可打开的路径')}</span><p role="alert"></p>
    <div class="nt-inline">
     ${record?bt('record','查看记录','external-link','btn'):''}
@@ -461,6 +473,7 @@ export function renderNotes(root,arg={}){
     ${p?bt('copy','复制地址','copy','btn')+bt('open','打开','external-link','btn primary'):''}
    </div>
   </div>`,625)
+  if(isSite(r))paintMarks(panel)
   const error=panel.querySelector('p'),relocate=panel.querySelector('[data-n=locate]')
   const unavailable=msg=>{
    error.textContent=msg+(record?' 可在原记录中重新定位。':'')
@@ -468,7 +481,7 @@ export function renderNotes(root,arg={}){
    const open=panel.querySelector('[data-n=open]')
    if(open)open.disabled=true
   }
-  panel.addEventListener('error',()=>{if(!error.textContent)error.textContent='无法预览。请检查文件位置或使用原软件打开。'},true)
+  panel.addEventListener('error',ev=>{if(ev.target.closest?.('[data-mark]'))return;if(!error.textContent)error.textContent='无法预览。请检查文件位置或使用原软件打开。'},true)
   if(r.path)rpc('stat',{paths:[r.path]}).then(([st])=>{if(!st.exists)unavailable(st.error||'文件已移动或不可访问。')}).catch(ex=>error.textContent=ex.message)
   panel.onclick=async ev=>{
    const key=ev.target.closest('button')?.dataset.n

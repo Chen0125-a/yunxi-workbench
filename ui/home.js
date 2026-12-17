@@ -1,3 +1,5 @@
+import {siteMark,paintMarks} from './site-browser.js'
+import {isSite} from './resource-folders.js'
 import {initBackdrop} from './wallpaper.js'
 import {pasteImages} from './paste.js'
 import {routes,icon,db,go,save,saveState,remember,uid,esc,label,toast,rpc} from './core.js'
@@ -52,12 +54,17 @@ function aside(panel){
  function recent(){
  const list=(db.recent||[]).filter(x=>!(x.type==='notes'&&x.id===note?.id)&&routes[x.type]).map(x=>({...x,rec:db[x.type]?.find(o=>o.id===x.id)})).filter(x=>x.rec)
  const box=panel.querySelector('.last')
- const row=(item,first)=>`<button data-key="${esc(item.id)}" data-kind="${item.type}" class="hist ${first?'first':''}"><i>${icon(routes[item.type][1],first?19:16)}</i><span><b>${esc(label(item.rec))}</b><small>${routes[item.type][0]} · ${when(item.time)}</small></span>${icon('chevron-right',15)}</button>`
+ const row=(item,first)=>{
+  const site=item.type==='resources'&&isSite(item.rec),name=label(item.rec)
+  const mark=site?siteMark(item.rec):'<i>'+icon(routes[item.type][1],first?19:16)+'</i>'
+  return `<button data-key="${esc(item.id)}" data-kind="${item.type}" class="hist ${first?'first':''}"${site?' title="'+esc(item.rec.desc||name)+'"':''}>${mark}<span><b>${esc(name)}</b><small>${site?'资源网站':routes[item.type][0]} · ${when(item.time)}</small></span>${icon('chevron-right',15)}</button>`
+ }
  const html=list.length?`<h3>继续上次</h3>${row(list[0],true)}${list.length>1?'<h3 class="recent-title">最近打开</h3>'+list.slice(1,11).map(x=>row(x,false)).join(''):''}`:`<h3>最近打开</h3><p class="virgin">打开过的便签、画布和资料会留在这里。</p>`
  if(box.rendered!==html){
   const old=box.contains(document.activeElement)?document.activeElement.dataset:null
   const y=box.scrollTop
   box.rendered=html;box.innerHTML=html
+  if(box.querySelector('[data-mark]'))paintMarks(box)
   if(old)[...box.querySelectorAll('.hist')].find(b=>b.dataset.key===old.key&&b.dataset.kind===old.kind)?.focus({preventScroll:true})
   box.scrollTop=y
  }

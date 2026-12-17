@@ -22,7 +22,7 @@ export function editSidebar(type,context,after,key,name){
  let parent='',rows=[],pending=null,busy=false,drag=null
  const docs=()=>active.key==='docs',quick=()=>active.key==='quick'
  const title=item=>docs()?leaf(item):item.name
- const label={docs:'知识库',resources:'资源库',prompts:'提示词库',skills:'技能库',flows:'工作流'}[type]
+ const label={docs:'知识库',resources:'资源库',sites:'资源网站',prompts:'提示词库',skills:'技能库',flows:'工作流'}[type]
  const el=core.modal(label+' · 自定义侧栏',`<section class="side-edit">
  <header><nav aria-label="侧栏分区"></nav><div class="side-add"></div></header>
  <div class="side-tip"></div><div class="side-list"></div>
@@ -69,10 +69,10 @@ export function editSidebar(type,context,after,key,name){
   const remove=mode==='remove',editing=mode==='rename',word=active.noun
   pending={mode,item}
   const amount=docs()?item?.items.length:item?.count
-  const to=['scene','category','flows','resources'].includes(active.key)
+  const to=['scene','category','flows','resources','sites'].includes(active.key)
   const info={
    scene:'条提示词会保留，原文和历史版本仍可查看。',category:'条提示词只移除这项分类。其他分类不受影响。',
-   resources:'项内容会保留，磁盘上的文件不会改动。',flows:'个模板会保留，项目画布不变。',
+   sites:'个网站会保留。可移到其他分类或留在待整理。',resources:'项内容会保留，磁盘上的文件不会改动。',flows:'个模板会保留，项目画布不变。',
    docs:'份直属文档会回到待整理，子文件夹移到上一级。磁盘原件不变。',
    skills:'项技能会保留。保存后可在「管理场景与资料」中恢复场景。'
   }[active.key]

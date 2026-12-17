@@ -1,6 +1,6 @@
 /* Pointer focus can follow a rerender or return from a dialog. Keep the actual focus
    and any selected-state styling. Text fields retain their normal editing cues. */
-html[data-input="pointer"] :is(button,[role=button],[role=tab],[role=menuitem],[role=option],a[href],input[type=checkbox],input[type=radio]):focus{
+html[data-input="pointer"] :is(button,[role=button],[role=tab],[role=menuitem],[role=option],a[href],[tabindex="0"]:not(input,textarea,select,[contenteditable=true]),input[type=checkbox],input[type=radio]):focus{
  outline:none!important
 }
 html[data-input="keys"] :is(button,[role=button],[role=tab],[role=menuitem],a[href]):focus-visible{

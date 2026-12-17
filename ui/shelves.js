@@ -1,4 +1,5 @@
 // Shelf membership lives in preferences. Shared MCP records and source folders stay intact.
+import {isSite,shelfType,resourceFolders,refile,remapTrash} from './resource-folders.js'
 import * as core from './core.js'
 import {initDocTree} from './doc-tree.js'
 const {db}=core,none='未分类'
@@ -35,17 +36,19 @@ export function initShelves(){
   if(type==='docs')continue
   const byName=new Map()
   for(const o of db[type]||[]){
-   const name=type==='resources'&&o.kind==='网站'?'网站与工具':seeds[type].find(([,test])=>test.test(o.category))?.[0]
+   if(type==='resources'&&isSite(o))continue
+   const name=seeds[type].find(([,test])=>test.test(o.category))?.[0]
    if(name){if(!byName.has(name))byName.set(name,[]);byName.get(name).push(o.id)}
   }
   for(const [name] of seeds[type])if(byName.has(name))bins.push({name,items:byName.get(name)})
  }
  return initDocTree(all,db.docs,core.meta?.knowledgeDir)||changed
 }
-export const shelves=type=>db.settings?.shelves?.[type]||[]
+const resourceType=type=>type==='resources'||type==='sites'
+export const shelves=type=>resourceType(type)?resourceFolders(db)[type]:db.settings?.shelves?.[type]||[]
 const indexes=new WeakMap()
 export function filed(type,r){
- const list=db.settings?.shelves?.[type]
+ const list=resourceType(type)?shelves(shelfType(type,r)):db.settings?.shelves?.[type]
  if(!list)return r?.category||''
  if(!indexes.has(list))indexes.set(list,new Map(list.flatMap(g=>g.items.map(id=>[id,g.name]))))
  return indexes.get(list).get(r?.id)||none
@@ -77,19 +80,25 @@ function place(list,ids,name){
 export function assign(type,ids,name){
  const before=shelves(type),next=structuredClone(before)
  place(next,new Set(ids),name)
+ if(resourceType(type)){
+  const old=db.settings.shelves
+  db.settings.shelves=refile(db,type,next)
+  return ()=>{db.settings.shelves=old}
+ }
  db.settings.shelves[type]=next
  return ()=>{db.settings.shelves[type]=before}
 }
 export function groupSelect(type,r){
+ type=shelfType(type,r)
  const current=filed(type,r)
- const opts=[none,...shelves(type).map(x=>x.name)].map(x=>`<option value="${esc(x)}"${x===current?' selected':''}>${esc(type==='resources'&&x===none?'待整理':x)}</option>`).join('')
- return `<div class="li-placement"><span>我的分类</span><select aria-label="更改所属分类" data-shelf>${opts}</select><button type="button" data-action="shelf-item" class="li-btn" title="新建分类并归入这条记录">新建</button></div>`
+ const opts=[none,...shelves(type).map(x=>x.name)].map(x=>`<option value="${esc(x)}"${x===current?' selected':''}>${esc(resourceType(type)&&x===none?'待整理':x)}</option>`).join('')
+ return `<div class="li-placement"><span>${type==='sites'?'网站分类':'我的分类'}</span><select aria-label="更改所属分类" data-shelf>${opts}</select><button type="button" data-action="shelf-item" class="li-btn" title="新建分类并归入这条记录">新建</button></div>`
 }
 export function organize(type,title,context,onDone){
- const original=shelves(type),list=structuredClone(original),rows=db[type]
+ const before=db.settings.shelves,original=shelves(type),list=structuredClone(original),rows=resourceType(type)?db.resources.filter(r=>shelfType('resources',r)===type):db[type]
  const byOriginal=new Map(original.map((group,i)=>[group.name,list[i]]))
  const choose=new Set(context.item?[context.item]:[])
- const modal=core.modal(title+(type==='resources'?' · 批量归类':' · 管理分类'),`<div class="filing">
+ const modal=core.modal(title+(resourceType(type)?' · 批量归类':' · 管理分类'),`<div class="filing">
  <div class="fi-top"><form class="fi-add"><input aria-label="新分类名称" placeholder="新分类名称" autocomplete="off" maxlength="32" required><button class="btn primary">新建</button></form>
  <input type="search" aria-label="查找要归类的记录" placeholder="搜索标题、标签或原分类"></div>
  <div class="fi-split"><aside class="fi-tree" aria-label="我的分类"></aside>
@@ -185,19 +194,19 @@ export function organize(type,title,context,onDone){
   busy=true;frame.inert=true;dlg.addEventListener('cancel',lock);note('正在保存…')
   const trash=db.settings.resourceTrash
   try{
-   if(type==='resources'&&trash){
-    db.settings.resourceTrash=trash.map(t=>{
-     const g=byOriginal.get(t.group)
-     return g?{...t,group:list.includes(g)?g.name:''}:t
+   if(resourceType(type)&&trash){
+    db.settings.resourceTrash=remapTrash(trash,type,name=>{
+     const g=byOriginal.get(name)
+     return g?list.includes(g)?g.name:'':name
     })
    }
-   db.settings.shelves[type]=list;core.save()
+   db.settings.shelves=resourceType(type)?refile(db,type,list):{...before,[type]:list};core.save()
    await core.flush()
   }catch(ex){
-   if(type==='resources'&&trash)db.settings.resourceTrash=trash
-   db.settings.shelves[type]=original;core.save();note('保存失败，请重试。'+ex.message,true);return
+   if(resourceType(type)&&trash)db.settings.resourceTrash=trash
+   db.settings.shelves=before;core.save();note('保存失败，请重试。'+ex.message,true);return
   }finally{busy=false;frame.inert=false;dlg.removeEventListener('cancel',lock)}
-  core.closeModal();onDone();core.toast('分类已保存')
+  core.closeModal();onDone(name=>{const g=byOriginal.get(name);return g?list.includes(g)?g.name:'':name});core.toast('分类已保存')
  }
  paint();note('分类只在工作台内生效，不移动原文件。')
  if(context.item)grid.querySelector('input:checked')?.scrollIntoView({block:'center'})

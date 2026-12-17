@@ -59,7 +59,7 @@ export function docRow(r,{label,fileMark,actions}){
  return `<article class="li-item" data-id="${id}" draggable="true">
  <label class="df-tick"><input type="checkbox" data-check="${id}" aria-label="选择 ${text(full)}"></label>
  <button type="button" data-action="detail" class="li-body" ${title(full)}>${fileMark(r)}<b>${text(full)}</b></button>
- <button type="button" class="df-location" data-df="locate" data-folder="${text(name)}" ${title('在文件夹中查看 · '+caption(name))}>${icon('folder',14)}<span>${text(locationText(name))}</span></button>
+ <button type="button" class="df-location" data-df="locate" data-folder="${text(name)}" ${title('在文件夹中查看 · '+caption(name))}>${icon('folder',14)}<span>${text(locationText(name)+(name===inbox&&r.category&&r.category!==inbox?' · 原分类 '+r.category:''))}</span></button>
  <span data-state></span><div class="li-rowactions">${actions}${more('更多操作 · '+full)}</div></article>`
 }
 

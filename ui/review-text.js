@@ -5,7 +5,7 @@ export const clip=(v,length=94)=>{
  return s.length>length?s.slice(0,length)+'…':s
 }
 export function summarize(o,db){
- const type=Object.hasOwn(types,o.type)?types[o.type]:null
+ let type=Object.hasOwn(types,o.type)?types[o.type]:null
  const p=o.patch||{},current=o.targetId&&type&&db[o.type].find(r=>r.id===o.targetId)
  const keys=Object.keys(p),valid=type&&o.id&&keys.length&&keys.every(k=>Object.hasOwn(names,k))&&(!o.targetId||current)
  const changed=keys.filter(k=>!current||JSON.stringify(current[k])!==JSON.stringify(p[k]))
@@ -22,7 +22,12 @@ export function summarize(o,db){
  if(o.targetId&&ordinary.length)bits.push(ordinary.map(k=>names[k]).join('、'))
  if(o.type==='skills')bits.push([p.skillType||p.kind||'Skill',...(Array.isArray(p.scenes)?p.scenes:[]),'仅自己可见'].join(' · '))
  if(o.type==='docs')bits.push('登记原件位置')
- if(o.type==='resources')bits.push(p.kind||current?.kind||'素材')
+ if(o.type==='resources'){
+  const r={...current,...p}
+  type=r.kind==='网站'?'网站':'素材'
+  if(r.category)bits.push(clip(r.category,32))
+  if(r.kind==='网站'&&r.url){try{bits.push(new URL(r.url).host)}catch{}}
+ }
  const text=cp?.change||w?.summary||['design','desc','body','handoff','notes','usage'].filter(k=>changed.includes(k)).map(k=>p[k]).find(Boolean)||o.reason
  const risk=!valid?'记录不完整或目标已移除，请检查详情':clear.length?'将清空'+clear.map(k=>names[k]).join('、'):''
  return {valid:!!valid,risk,text:clip(text),bits:bits.join(' · '),label:(o.targetId?'修改':'新增')+(type||'未知类型')}

@@ -1,0 +1,100 @@
+/* A website shows the reason to open it before any of its filing controls. */
+.li-resources.li-weblist{--rail:clamp(184px,16vw,244px)}
+.hist .ws-mark,.nt-choices .ws-mark,.nt-preview .ws-mark,.nt-ref [data-n=inspect] .ws-mark{flex:none;width:32px;height:32px;min-width:32px;color:white;font-size:12px;border-radius:9px}
+.nt-ref [data-n=inspect] .ws-mark{min-width:24px;width:24px;height:24px;font-size:10px;border-radius:6px}
+.nt-ref [data-n=inspect] .ws-mark img{object-fit:contain;width:16px;height:16px}
+.nt-ref [data-n=inspect] .ws-mark span{color:inherit}
+.nt-choices .ws-mark>span{flex:0}
+.nt-choices button:has(.ws-mark){gap:12px}
+.nt-preview .ws-heading{margin:0;overflow-wrap:anywhere}
+.li-form [data-example-info] p{margin:3px 0 0;font-size:13px}
+.li-form .li-field[hidden]{display:none}
+.pj-site:not([hidden]){background:var(--soft);display:flex;align-items:center;gap:12px;border-radius:10px;padding:10px 14px;overflow-wrap:anywhere}
+.pj-site b{font-size:12px;color:var(--secondary)}
+.pj-editor .pj-site p{margin:3px 0 0;color:var(--ink);font-size:13px;white-space:normal}
+.wf-scroll .ws-heading{gap:9px;margin:6px 0}
+.wf-scroll .ws-heading strong{overflow-wrap:anywhere}
+.wf-scroll .wc-source .ws-mark,.wf-scroll .wf-ref .ws-mark{width:31px;height:31px;flex:0 0 31px;align-self:center;display:grid}
+.wf-scroll .wc-source .ws-mark span{position:relative;display:inline}
+.wf-scroll .wc-source .ws-mark.has-icon span{visibility:hidden}
+.wf-picks button:has(.ws-mark){display:grid;grid-template-columns:33px minmax(0,1fr) auto;gap:9px}
+.wf-picks .ws-mark{width:32px;height:32px;border-radius:8px;font-size:12px}
+.wf-picks .ws-mark img{width:18px;height:18px}
+.wf-picks button em{display:block;color:var(--secondary);font-size:12px;line-height:1.5;font-style:normal;overflow:hidden;text-overflow:ellipsis}
+.pc-main .pc-domain{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(21vw,220px);flex:none}
+.pc-main .ws-mark{width:36px;height:36px;border-radius:9px}
+.ws-return{align-self:flex-start;gap:8px;height:38px;flex:none;padding:0 10px;color:var(--secondary);font-size:14px;margin-bottom:8px;border-radius:9px}
+.ws-return:hover{color:var(--accent);background:var(--soft)}
+.li-weblist .rx-rail .rx-scroll{padding-right:4px}
+.li-weblist .rx-rail nav{gap:3px}
+.li-weblist .rx-rail nav[aria-label="网站分类"] .rx-nav{height:36px;font-size:13px}
+.li-weblist .rx-label{margin-top:13px;padding-top:12px}
+.li-weblist .rx-pane .li-controls{margin-bottom:11px}
+.li-weblist .rx-bar h2{font-size:19px}
+.li-weblist .rx-bar button[data-rx="arrange"]{background:none;border:0;color:var(--secondary)}
+.li-weblist .rx-bar button[data-rx="arrange"]:hover{background:var(--soft);color:var(--accent)}
+.li-weblist .li-head{margin-bottom:16px}
+.ws-section+.ws-section{margin-top:21px}
+.ws-section>header{display:flex;align-items:center;justify-content:space-between;margin:0 0 7px;min-height:30px;gap:8px}
+.ws-section>header button{gap:9px;min-width:0;min-height:30px;text-align:left}
+.ws-section>header button:hover{color:var(--accent)}
+.ws-section>header b{font-weight:630;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-section>header small{font-variant-numeric:tabular-nums;font-size:12px;font-weight:400;color:var(--muted)}
+.ws-section>header .rx-link{flex:none;flex-direction:row-reverse;gap:3px;font-size:13px}
+.ws-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(298px,100%),1fr));gap:14px;align-items:stretch}
+.finder .results button span.ws-mark{flex:none;width:32px;height:32px;border-radius:8px;font-size:12px}
+.finder .results .ws-mark img{width:19px;height:19px}
+.ws-mark{display:grid;place-items:center;width:39px;height:39px;flex:none;position:relative;overflow:hidden;border-radius:11px;background:var(--mark,#2563c4);color:#fff;font-size:14px;font-weight:650;line-height:1;box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 60%,transparent) inset}
+.ws-color-1{--mark:#077a79}.ws-color-2{--mark:#6853b3}.ws-color-3{--mark:#9d4952}.ws-color-4{--mark:#375776}.ws-color-5{--mark:#986124}.ws-color-6{--mark:#1a714c}
+.ws-mark.has-icon{background:#fff}
+.ws-mark.has-icon>span{visibility:hidden}
+.ws-mark img{position:absolute;width:20px;height:20px;object-fit:contain}
+.ws-mark:not(.has-icon) img{opacity:0}
+.ws-heading{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.li-resources .ws-heading h2{margin:0;line-height:1.45;font-size:21px}
+.li-resources .ws-card.li-item{display:flex;align-items:stretch;flex-direction:column;position:relative;background:var(--paper);border:1px solid var(--line);border-radius:var(--round);min-width:0;overflow:hidden}
+.li-resources .ws-card:is(:hover,:focus-within,.li-selected){border-color:color-mix(in srgb,var(--accent) 60%,var(--line));box-shadow:0 4px 13px color-mix(in srgb,var(--accent) 8%,transparent)}
+.li-resources .ws-card.li-selected,.li-resources .ws-card[data-checked=true]{background:color-mix(in srgb,var(--soft) 72%,var(--surface));border-color:var(--accent)}
+.li-resources .ws-card .li-body{padding:16px 16px 8px;display:flex;align-items:stretch;flex-direction:column;justify-content:flex-start;gap:10px;flex:1 1 auto;border-radius:10px}
+.li-resources .ws-card .ws-brand{display:flex;gap:11px;align-items:center;padding-right:28px}
+.li-resources .ws-brand b,.li-resources .ws-brand small,.ws-tools small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-resources .ws-brand b{font-size:15px;font-weight:650}
+.li-resources .ws-brand small{font-size:12px;letter-spacing:.01em;color:var(--muted);line-height:1.55}
+.li-resources .ws-tools .ws-visit{margin-right:auto;padding:4px 7px 4px 0;color:var(--accent);background:transparent;border-color:transparent;gap:5px;font-size:13px}
+.li-resources .ws-tools .ws-visit:hover{text-decoration:underline}
+.li-resources .li-footer .ws-import{font-size:12px;gap:5px;flex:none;color:var(--secondary);min-height:28px;padding:0 7px;border-radius:6px}
+.li-resources .li-footer .ws-import:hover{color:var(--accent);background:var(--soft)}
+.li-resources .ws-heading .ws-mark img{width:22px;height:22px;max-width:none;max-height:none;object-fit:contain}
+.li-resources .ws-card .ws-purpose{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;color:var(--secondary);font-size:13.5px;line-height:1.65;overflow-wrap:anywhere}
+.li-resources .ws-card .ws-missing{color:var(--muted)}
+.li-resources .ws-card>[data-action=fav]{position:absolute;top:12px;right:9px}
+.li-resources .ws-tools{display:flex;align-items:center;gap:2px;padding:0 9px 8px 16px;justify-content:flex-end;min-height:39px}
+.ws-tools small{font-size:12px;color:var(--muted);margin-right:auto;width:auto}
+
+.li-resources .ws-tools .li-btn{min-height:30px;flex:none}
+.li-resources .ws-tools .ws-detail{padding:4px 8px;background:transparent;border-color:transparent;font-size:13px;gap:5px;color:var(--secondary)}
+.li-resources .ws-tools .ws-detail:hover{background:var(--soft);color:var(--accent)}
+.ws-check{position:absolute;top:16px;right:15px;width:19px;height:19px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--muted);border-radius:5px;pointer-events:none;color:transparent}
+.ws-card[data-checked=true] .ws-check{background:var(--accent);border-color:var(--accent);color:white}
+.rx-arranging .ws-card .li-body{padding-bottom:16px}
+.li-weblist .li-search{flex:1;max-width:615px;min-width:140px}
+@container rx-list (max-width:610px){
+ .ws-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .li-resources .ws-card .li-body{padding:13px 13px 6px;gap:7px}
+ .li-resources .ws-card .ws-brand{gap:9px}
+ .li-resources .ws-card .ws-purpose{font-size:13px}
+ .li-resources .ws-tools{padding-bottom:6px}
+}
+@container rx-pane (max-width:525px){
+ .li-weblist .rx-bar{gap:5px;flex-wrap:wrap}
+ .li-weblist .rx-bar h2{font-size:16px;max-width:54%}
+ .li-weblist .rx-bar .rx-btn:not(.rx-icon){font-size:12px;padding-inline:7px}
+}
+@media(max-width:1100px){
+ .li-weblist .rx-rail nav[aria-label="网站分类"] .rx-nav{height:34px}
+ .li-weblist .li-head .li-btn{padding-inline:10px;font-size:13px}
+ .li-weblist .li-head-ops{gap:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-motion=on] .ws-card{transition:border-color .14s,box-shadow .14s,background-color .14s}
+}

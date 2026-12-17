@@ -39,7 +39,7 @@ A local-first workspace for Windows. Trace ideas, prompts, assets and decisions 
 2. 打开 **提示词库 → 项目协作 → 从想法定范围**。把项目填成「海边书店短片」，使用者填成「第一次来店的读者」。复制后可直接交给 AI，原模板保留。
 3. 打开 **工作流 → 场景模板**，选视频制作方向，按需要取用步骤。也可以新建一张空白画布从自己的想法开始。
 
-如果窗口无法打开，先检查 [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 和 .NET Framework 4.8。当前便携包未做代码签名。请从本仓库下载，并将 `Get-FileHash .\Yunxi-2.14.0-win-x64.zip` 输出的 SHA-256 与同一发布页的 `SHA256SUMS.txt` 对照。
+如果窗口无法打开，先检查 [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 和 .NET Framework 4.8。当前便携包未做代码签名。请从本仓库下载，并将 `Get-FileHash .\Yunxi-2.15.0-win-x64.zip` 输出的 SHA-256 与同一发布页的 `SHA256SUMS.txt` 对照。
 
 ## 先按用途找，再决定怎么用
 
@@ -47,6 +47,14 @@ A local-first workspace for Windows. Trace ideas, prompts, assets and decisions 
 | --- | --- |
 | ![按使用场景找提示词](docs/prompts.png) | ![在技能库中拖动模型，了解 Three.js 的用途](docs/skills.png) |
 | 选用途、填空、复制。原文、来源和模板版本可以回看。 | 选场景看效果。试着拖动 Three.js 建筑模型，再把合适的工具名称复制给 AI。 |
+
+### 忘了网站名，也能按用途找
+
+想给短片找配乐？在「资源库 → 资源网站」里搜「节奏」或「情绪」。网站按用途分组，每张卡片都显示图标、名称、域名和一句话说明。点卡片打开网页，点「详情」修改分类和用途。
+
+![按用途浏览界面设计、视频制作和开发工具网站](docs/websites.png)
+
+图中使用虚构网站。添加自己的网址后，可以从浏览器导出的收藏夹 HTML 补充图标。匹配在本机完成，无图标时显示彩色缩写。具体步骤见[使用说明](START.md#整理常用网站)。
 
 **用自己的分类。** 提示词库、资源库、知识库、技能库和工作流都有「自定义侧栏」。场景、分类或文件夹可以改名和排序。删除分组时保留里面的记录。固定入口可以隐藏和恢复。
 
@@ -56,7 +64,7 @@ A local-first workspace for Windows. Trace ideas, prompts, assets and decisions 
 ![自定义侧栏，可以调整使用场景、分类和快捷入口](docs/sidebar.png)
 
 - **知识库**用多级文件夹整理文档。整理库内分组不会移动磁盘原件。
-- **资源库**收录素材与网站。按系列查看，批量归类，或打开原文件所在的目录。
+- **资源库**将素材和网站分开。素材按系列、文件类型或项目查找，网站按分类和用途查找。
 - **便签**接住临时思路，项目中心保存交接信息、引用与版本。
 - **技能库**展示工具和设计术语的用途。示例不会替你安装 Blender、插件或其他软件。
 
@@ -89,7 +97,7 @@ A local-first workspace for Windows. Trace ideas, prompts, assets and decisions 
 git clone https://github.com/Chen0125-a/yunxi-workbench.git
 Set-Location yunxi-workbench
 .\build.ps1
-Expand-Archive -LiteralPath .\dist\Yunxi-2.14.0-win-x64.zip -DestinationPath .\dist\first-run
+Expand-Archive -LiteralPath .\dist\Yunxi-2.15.0-win-x64.zip -DestinationPath .\dist\first-run
 .\dist\first-run\Yunxi.exe
 ```
 
@@ -100,7 +108,7 @@ Expand-Archive -LiteralPath .\dist\Yunxi-2.14.0-win-x64.zip -DestinationPath .\d
 | [server](server) | Node.js 子进程、SQLite、MCP、审核队列及恢复 |
 | [tests](tests) | 临时数据测试、回归检查和桌面截图验证 |
 
-**2.14.0 的检查范围**　在 Windows x64 上用 Node.js 24.15.0 跑过后端与 MCP、审核与撤销、文档树、侧栏和提示词五组检查。另用独立 WebView2 窗口检查首页、模板、画布、技能预览及侧栏。没有覆盖所有 Windows 版本、显卡驱动和媒体编码。当前仅提供 x64 构建。
+**2.15.0 的检查范围**　在 Windows x64 上用 Node.js 24.15.0 跑过后端与 MCP、审核与撤销、文档树、侧栏、提示词和资源网站六组检查。另用独立 WebView2 窗口检查首页、模板、画布、提示词、技能预览、资源网站及侧栏。没有覆盖所有 Windows 版本、显卡驱动和媒体编码。当前仅提供 x64 构建。
 
 ## 参与项目
 

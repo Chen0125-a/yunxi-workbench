@@ -1,3 +1,4 @@
+import {siteMark} from './site-browser.js'
 import {esc,icon,db,mediaURL} from './core.js'
 import {topic,sectionFor,stageReferenceLabels} from './atlas.js'
 import {classify,skillName,shortSkill,resolveRef,where,mediaKind,stepTools} from './project-parts.js'
@@ -80,11 +81,11 @@ export function fileReader(b,a){
 export function stepReader(b,n,plan,template,preferred){
  const refs=n.refs.map(r=>resolveRef(r,db)),phase=sectionFor(b,n.id,preferred)
  const tags=stageReferenceLabels(b,n)
- const assets=refs.filter(r=>mediaKind(where(r))),skills=refs.filter(r=>classify(r)==='skill')
- const tools=[...stepTools(n,refs)],rest=refs.filter(r=>!assets.includes(r)&&!skills.includes(r))
+ const sites=refs.filter(r=>classify(r)==='site'),assets=refs.filter(r=>!sites.includes(r)&&mediaKind(where(r))),skills=refs.filter(r=>classify(r)==='skill')
+ const tools=[...stepTools(n,refs)],rest=refs.filter(r=>!assets.includes(r)&&!skills.includes(r)&&!sites.includes(r))
  const list=rows=>rows.map(r=>{
-  const i=refs.indexOf(r),t=shortSkill(r)||where(r)||r.type,op=mediaKind(where(r))?'show-file':db[r.type]?.some?.(o=>r.id===o.id)?'goto-ref':where(r)?'view-ref':''
-  const body=`<span><b>${e(t)}</b><small>${e([skillName(r),r.use,r.reason,tags[i]].filter(Boolean).join(' · '))}</small></span>`
+  const i=refs.indexOf(r),t=shortSkill(r)||where(r)||r.type,op=!sites.includes(r)&&mediaKind(where(r))?'show-file':db[r.type]?.some?.(o=>r.id===o.id)?'goto-ref':where(r)?'view-ref':''
+  const body=`${sites.includes(r)?siteMark(r):''}<span><b>${e(t)}</b><small>${e([skillName(r),r.use,r.reason||sites.includes(r)&&r.desc,tags[i]].filter(Boolean).join(' · '))}</small></span>`
   return `<div class="wc-source" data-index="${i}">${op?act(op,body+icon('arrow-up-right',14)):body}${r.body&&r.body!==n.prompt?'<details><summary>原文</summary><p>'+e(r.body)+'</p></details>':''}</div>`
  }).join('')
  const related=(k,other,title)=>b.edges.filter(r=>r[k]===n.id).map(r=>b.nodes.find(o=>o.id===r[other])).filter(Boolean).map(o=>jump(b,o,title)).join('')
@@ -99,6 +100,7 @@ export function stepReader(b,n,plan,template,preferred){
   ${tools.length?`<section><h3>这一步涉及的语言和工具</h3><div class="wc-tools">${tools.map(([name,why])=>`<span title="${e(why)}">${e(name)}</span>`).join('')}</div></section>`:''}
   ${text('改了什么，为什么改',n.intervention)}
   ${skills.length?'<section><h3>AI 技能 · Skill</h3>'+list(skills)+'</section>':''}
+  ${sites.length?'<section><h3>资源网站</h3>'+list(sites)+'</section>':''}
   ${assets.length?act('locate-media',icon('images',16)+'定位画布上的素材 · '+plan.lookup.get(n.id).media.length):''}
   ${text('做出了什么',n.output)}
   ${rest.length||n.input?`<details><summary>其他资料与准备 ${rest.length||''}</summary>${n.input?'<p>'+e(n.input)+'</p>':''}${list(rest)}</details>`:''}

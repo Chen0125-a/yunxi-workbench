@@ -5,6 +5,7 @@ server/mcp.cjs
 server/preparation.cjs
 server/records.cjs
 server/recovery.cjs
+server/site-icons.cjs
 server/storage.cjs
 server/workflow.cjs
 ui/Lucide-LICENSE.txt
@@ -62,6 +63,7 @@ ui/rail-editor.js
 ui/rail-model.js
 ui/resource-browser.css
 ui/resource-browser.js
+ui/resource-folders.js
 ui/resource-index.js
 ui/review-text.js
 ui/scenes.css
@@ -70,6 +72,8 @@ ui/settings.css
 ui/settings.js
 ui/sheet.js
 ui/shelves.js
+ui/site-browser.js
+ui/sites.css
 ui/skill-demo.js
 ui/skill-guides.js
 ui/skill-house.js

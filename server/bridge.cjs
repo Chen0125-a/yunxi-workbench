@@ -77,6 +77,16 @@ function handle(op,args){
       }
       return require('./records.cjs').apply(state,item,target)
     })
+    case 'loadSiteIcons':return require('./site-icons.cjs').loadIcons(store.data,args.hosts)
+    case 'importSiteIcons':{
+      const file=files.documentPath(args.path)
+      const {state}=store.current(db)
+      if(protectedPaths(state).some(dir=>files.inside(dir,file)))throw Error('请选择工作台数据目录和记忆库以外的收藏夹。')
+      const hosts=state.resources.filter(r=>r.kind==='网站').map(r=>{
+        try{return new URL(r.url).host.toLowerCase()}catch{return ''}
+      }).filter(Boolean)
+      return require('./site-icons.cjs').saveIcons(store.data,file,hosts)
+    }
     case 'saveStarPhoto':return files.saveStarPhoto(args.path,store.data)
     case 'stat':return files.fileStats(args.paths)
     case 'export':return recovery.write(args.dest,store.current(db,args.rev))

@@ -1,4 +1,6 @@
 // Four catalogues share storage, filtering, selection and return anchors.
+import {isSite,siteHost,siteKey,shelfType} from './resource-folders.js'
+import {siteMark,paintMarks} from './site-browser.js'
 import {mountPrompts} from './prompt-library.js'
 import {mountResources,resourceDefaults} from './resource-browser.js'
 import {archived,resolveRecord,formatOf} from './resource-index.js'
@@ -159,7 +161,7 @@ function fileMark(r){
  return `<span class="li-file li-${token}">${t((f.length<=5?f:'FILE').toUpperCase())}</span>`
 }
 function matches(r,q,type){
- const src=norm([r.title,r.desc,r.tags,filed(type,r),type==='docs'&&filed(type,r)==='未分类'?'待整理':'',r.category,r.path,r.url,r.sourceNames?.join(' '),r.kind,r.notes,r.package,r.body,r.stage,r.scene,r.source,type==='skills'?originOf(r):'',r.originNote,r.usage,r.install,r.requires,r.environment,base(r.path)].join(' '))
+ const src=norm([r.title,r.desc,r.tags,filed(type,r),(type==='docs'||type==='resources')&&filed(type,r)==='未分类'?'待整理':'',r.category,r.path,r.url,r.sourceNames?.join(' '),r.kind,r.notes,r.package,r.body,r.stage,r.scene,r.source,type==='skills'?originOf(r):'',r.originNote,r.usage,r.install,r.requires,r.environment,base(r.path)].join(' '))
  if(!q.trim())return true
  const query=norm(q)
  if(src.includes(query))return true
@@ -202,13 +204,15 @@ function editorFields(type,r){
  if(type==='skills')return title+field('kind','类型',{kind:skillRole(r)},'','',['Skill','软件','插件','开发语言','设计术语','仓库','库与框架','图形库','图形接口','样式语言','项目经验','技能包','技术','工具'])+f('package','所属包','','选填')+f('desc','一句话用途','WT!','它能帮你做出什么？什么时候选它？')+f('usage','适用场景与使用方法','T')+f('avoid','不适用场景','T')+f('category','管理分类','','选择已有分类，或输入新名称')+f('tags','使用场景与标签','','例如，视频制作、建筑宣传片')+
  field('origin','来源类型',{origin:originOf(r)},'','',['待核实',...skillOrigins.slice(0,-1)])+f('source','原始出处','','仓库、作者、插件或项目名称')+f('originNote','来源说明（仅本机）','W','例如，参考了什么、自己做了哪些改进')+f('url','项目网址','W','https://…')+pathInput('path',r.path,'原文件或技能入口')+f('install','安装说明或原位置','WT')+f('requires','前置条件')+f('environment','验证环境与版本')+notes+
  `<div class="li-wide li-checks">${tick('favorite','收藏',r)}${tick('used','用过',r)}${tick('verified','已验证',r)}${tick('shared','允许 MCP 只读查阅此条',r)}</div><p class="li-wide">保存为目录记录。不会安装、运行或修改第三方文件。共享前请核对路径和说明。</p>`
- const web=r.kind==='网站'
- return title+f('url',web?'网站地址':'参考链接',web?'W!':'W','https://…')+(!web?pathInput('path',r.path,'本地图片、视频或其他文件'):'')+
- f('desc',web?'这个网站能做什么？':'想借鉴哪里？','WT')+cat+src+
- (web?'':f('license','授权情况','','',['未确认','个人使用','允许商用','自有','其他']))+notes
+ if(isSite(r))return f('url','网站地址','W!','https://…')+f('title','网站名称','W','留空使用域名')+
+   f('desc','这个网站能做什么？','WT!','例如，预览文字入场动效并复制组件代码')+f('category','网站分类','','选择已有分类，或输入新名称')+f('tags','搜索标签','','用逗号分隔')+src+notes
+ return title+f('url','参考链接','W','https://…')+pathInput('path',r.path,'本地图片、视频或其他文件')+
+ f('desc','想借鉴哪里？','WT')+cat+src+f('license','授权情况','','',['未确认','个人使用','允许商用','自有','其他'])+notes
 }
 function exampleFields(r){
- return `<label class="li-field li-wide"><span>关联资源库</span><select name="resourceId"><option value="">无关联，使用下方路径或链接</option>${db.resources.map(item=>`<option value="${t(item.id)}"${selected(r.resourceId,item.id)}>${t(label(item))}</option>`).join('')}</select></label>`+
+ return `<label class="li-field"><span>示例来源</span><select data-example-source><option value="resources">素材库</option><option value="sites">资源网站</option><option value="file">本机文件</option><option value="url">外部链接</option></select></label>
+ <label class="li-field"><span>查找</span><input data-example-query type="search" placeholder="搜索名称、分类或用途"></label>
+ <label class="li-field li-wide"><span>选择条目</span><select name="resourceId" required></select></label><div class="li-wide pj-site" data-example-info hidden></div>`+
  pathInput('path',r.path)+field('url','外部参考链接',r,'W','https://…')+field('caption','演示说明',r,'WT','例如 调整前 / 调整后')+
  field('status','案例性质',r,'','',['参考','本机实测'])+field('environment','版本与环境',r)+field('source','来源',r)+field('tech','技术和技能',r)
 }
@@ -284,7 +288,7 @@ function exampleBody(r,i){
  return `<figure class="li-example">
  <div class="li-actions"><b>${t(r.caption||a?.title||'效果示例')}</b>${badge(r.status||'参考')}
  ${btn('example-edit','修改示例','edit','li-icon',`data-n="${i}"`)}${btn('example-remove','移除示例引用','unlink','li-icon',`data-n="${i}"`)}</div>
- ${!a?'<p>关联的资源已移除，可重新选择。</p>':media(a.path,true)}
+ ${!a?'<p>关联的资源已移除，可重新选择。</p>':isSite(a)?'<div class="ws-heading">'+siteMark(a)+'<span>'+t(a.desc||siteHost(a.url))+'</span></div>':media(a.path,true)}
  <figcaption>${t([r.tech,r.source,r.environment].filter(Boolean).join(' · '))}</figcaption>
  ${path?btn('example-open',a?.path?'打开原文件':'打开链接','out','',`data-n="${i}"`):''}</figure>`
 }
@@ -298,7 +302,7 @@ function subtitle(type,r){
  return kind(r)
 }
 function metadata(type,r,refs){
- let info=pair('原分类',r.category)+pair('标签',r.tags)
+ let info=pair('原分类',r.category!==filed(type,r)?r.category:'')+pair('标签',r.tags)
  if(type==='skills')info=pair('适用与用法',r.usage)+pair('不适用',r.avoid)+pair('原始出处',r.source)+pair('项目网址',r.url)+pair('技能入口',r.path)+pair('安装说明',r.install)+pair('前置条件',r.requires)+pair('所属包',r.package)+pair('验证环境',r.environment)+info
  if(type==='resources')info+=pair('原文件名',r.sourceNames?.join('、'))+pair('文件',r.path)+pair('链接',r.url)+pair('来源',r.source)+(r.kind!=='网站'?pair('授权',r.license||'未确认'):'')
  if(type==='docs')info=pair('磁盘位置',r.path)+info+pair('上次打开',date(r.lastOpened))
@@ -309,28 +313,29 @@ function metadata(type,r,refs){
 const revealOnly=path=>/\.(?:zip|hdx|blend|html?|7z|rar|json)$/i.test(path||'')
 function detail(type,r,refs,choosing){
  const docs=type==='docs',resources=type==='resources',skills=type==='skills'
- const action=skills?(source(r)?btn('copy','复制来源','copy','li-primary'):btn('copy','复制说明','copy','li-primary')):
+ const site=resources&&isSite(r)
+ const action=site?btn('open','打开网站','out','li-primary'):skills?(source(r)?btn('copy','复制来源','copy','li-primary'):btn('copy','复制说明','copy','li-primary')):
  resources&&r.path&&revealOnly(r.path)?'':r.path||r.url?btn('open',revealOnly(r.path)?'定位文件':r.path?'打开文件':'打开网站','out','li-primary'):''
  const examples=skills?`<div class="li-examples">${(r.examples||[]).map(exampleBody).join('')}${btn('example-add','添加效果示例','pic')}</div>`:''
  return `<div class="li-detailbar">${btn('close','关闭详情','close','li-icon')}${choosing?btn('choose','引用到当前步骤','check','li-primary'):badge(subtitle(type,r))}
- <span class="li-spacer"></span>${fav(r)}${btn('edit','编辑','edit',choosing?'li-icon':'')}${resources?btn('remove','删除','trash',choosing?'li-icon rx-delete':'rx-delete'):btn('remove','移除入口','unlink','li-icon')}</div>
- <div class="li-reading"><h2>${t(label(r))}</h2>
+ <span class="li-spacer"></span>${choosing?'':fav(r)+btn('edit','编辑','edit')+(resources?btn('remove','删除','trash','rx-delete'):btn('remove','移除入口','unlink','li-icon'))}</div>
+ <div class="li-reading">${site?'<div class="ws-heading">'+siteMark(r)+'<h2>'+t(label(r))+'</h2></div><p class="li-blurb">'+t(r.desc||'编辑网站，补充一句话用途。')+'</p>':'<h2>'+t(label(r))+'</h2>'}
  ${choosing?badge(subtitle(type,r)):''}
  ${skills?`<div class="li-marks">${originMark(r)}${badge(r.verified?'已验证':'未验证',r.verified)}${badge(r.used?'用过':'未记录使用')}${badge(r.shared?'MCP 可查':'本地私有')}</div>${r.originNote?`<div class="li-origin-note">${t(r.originNote)}</div>`:''}`:''}
- ${docs?docPlacement(r):groupSelect(type,r)}
+ ${choosing?'':docs?docPlacement(r):groupSelect(type,r)}
  <div class="li-actions">${action}
- ${resources&&r.path?btn('reveal','打开所在文件夹','folder',revealOnly(r.path)?'li-primary':''):''}
- ${docs||r.path&&resources?btn('locate',resources?'更改路径':'重新定位','folder'):''}
- ${r.url&&resources&&r.path?btn('website','参考链接','web'):''}
+ ${resources&&!site&&r.path?btn('reveal','打开所在文件夹','folder',revealOnly(r.path)?'li-primary':''):''}
+ ${!choosing&&(docs||r.path&&resources&&!site)?btn('locate',resources?'更改路径':'重新定位','folder'):''}
+ ${r.url&&resources&&r.path&&!site?btn('website','参考链接','web'):''}
  ${resources||docs?btn('copy',r.url?'复制链接':r.path?'复制路径':'复制说明','copy'):''}
- ${resources?btn('project-link','关联项目','link'):''}
+ ${resources&&!site&&!choosing?btn('project-link','关联项目','link'):''}
  ${skills&&kind(r)==='技能包'?btn('package','查看包内条目','box')+btn('add-in','添加包内条目','plus'):''}
  ${skills&&(r.path||r.url)?btn('open',r.path?'打开本地文件':'打开网址','out'):''}
  ${skills&&r.v1?.attachmentPath&&r.path!==r.v1.attachmentPath?btn('legacy-copy','查看留档','folder'):''}
  </div>
  <div class="li-stat"></div>
- ${r.desc?`<p class="li-blurb">${t(r.desc)}</p>`:''}
- ${resources?media(r.path,true):''}${examples}${metadata(type,r,refs)}</div>`
+ ${!site&&r.desc?`<p class="li-blurb">${t(r.desc)}</p>`:''}
+ ${resources&&!site?media(r.path,true):''}${examples}${metadata(type,r,refs)}</div>`
 }
 function row(type,r,refs,choosing){
  const normal=`<b>${t(label(r))}</b>`
@@ -341,7 +346,7 @@ function row(type,r,refs,choosing){
   actions=pickBtn+fav(r)+btn('open',revealOnly(r.path)?'定位':'打开','out')
   return docRow(r,{label,fileMark,actions})
  }else if(type==='skills'){
-  content=`<div>${normal}<div class="li-lineage">${originMark(r)}<small>${t([filed(type,r)==='未分类'?'':filed(type,r),kind(r),r.package].filter(Boolean).join(' · '))}</small></div></div><div class="li-description">${t(r.desc||r.usage||'尚未填写用途')}</div><div class="li-extra li-description">${t(r.usage||r.requires||'—')}</div><span>${r.verified?badge('已验证',true):'未验证'}<small>${r.shared?'MCP 可查':'本地私有'}${r.examples?.length?' · 示例 '+r.examples.length:''}</small></span>`
+  content=`<div>${normal}<div class="li-lineage">${originMark(r)}<small>${t([filed(type,r)==='未分类'?'':filed(type,r),skillRole(r),r.package].filter(Boolean).join(' · '))}</small></div></div><div class="li-description">${t(r.desc||r.usage||'尚未填写用途')}</div><div class="li-extra li-description">${t(r.usage||r.requires||'—')}</div><span>${r.verified?badge('已验证',true):'未验证'}<small>${r.shared?'MCP 可查':'本地私有'}${r.examples?.length?' · 示例 '+r.examples.length:''}</small></span>`
   actions=pickBtn+fav(r)+btn('copy',source(r)?'复制来源':'复制说明','copy','li-icon')
  }
  return `<article class="li-item" data-id="${t(r.id)}" draggable="true">
@@ -361,41 +366,92 @@ export function renderLibrary(root,type,arg={}){
  const init=()=>({...(resources?{...resourceDefaults(),zone:arg.id||chosen||arg.q?'all':'home'}:{}),q:'',tab:defaultTab,category:docs?startingFolder():'',pack:'',origin:'',filter:'',project:'',limit:LIMIT,scroll:0,id:''})
  const s={...init(),...(!chosen&&!arg.id&&!arg.q&&db[type]?.length&&views.get(type)),...(arg.id?{id:arg.id}:{}),...(arg.q||chosen?.query?{q:arg.q||chosen.query}:{})}
  const rows=()=>db[type]||[]
+ const web=()=>resources&&s.tab==='资源网站'
+ const scope=()=>web()?'sites':type
  function syncCategory(){
-  if(s.category&&s.category!=='未分类'&&!shelves(type).some(g=>g.name===s.category)){
-   s.category='';if(resources)s.zone='all'
+  if(resources&&s.project&&!db.projects.some(r=>r.id===s.project)){s.project='';s.filter=''}
+  if(s.category&&s.category!=='未分类'&&!shelves(scope()).some(g=>g.name===s.category)){
+   s.category='';if(resources)s.zone=web()?'web':'all'
   }
  }
  syncCategory()
- const web=()=>resources&&s.tab==='资源网站'
  function setTab(r){
   if(docs&&r)docTarget(s,r)
   if(!resources)return
-  s.tab=r?.kind==='网站'?'资源网站':'灵感与素材'
-  s.zone=web()?'web':!r&&s.id&&archived(db,s.id)?'trash':'all'
+  const trash=!r&&s.id&&archived(db,s.id)
+  s.tab=isSite(r||trash)?'资源网站':'灵感与素材'
+  s.zone=trash?'trash':web()?'web':'all'
+  if(web()&&r){
+   s.category=filed(type,r);s.zone=s.category==='未分类'?'waiting':'category'
+  }
  }
- if(arg.id)setTab(find(type,arg.id))
- else if(resources&&chosen&&s.q.trim()&&!rows().some(r=>r.kind!=='网站'&&matches(r,s.q,type))&&rows().some(r=>r.kind==='网站'&&matches(r,s.q,type))){s.tab='资源网站';s.zone='web'}
+ if(resources&&arg.web===false&&!chosen&&!arg.id)Object.assign(s,init())
+ else if(resources&&arg.web)Object.assign(s,init(),{tab:'资源网站',zone:'web',q:arg.q||chosen?.query||''})
+ else if(arg.id)setTab(find(type,arg.id))
+ else if(resources&&arg.web!==false&&chosen&&s.q.trim()&&!rows().some(r=>r.kind!=='网站'&&matches(r,s.q,type))&&rows().some(r=>r.kind==='网站'&&matches(r,s.q,type))){s.tab='资源网站';s.zone='web'}
  const paths=new Map(),relations=new Map()
  const actionText=()=>web()?'添加网站':skills&&s.tab==='技术与工具'?'添加技术或工具':skills&&s.tab==='技能包'?'收录技能包':verbs[type]
  const tabs=()=>labels.map(ti=>`<button type="button" data-action="tab" aria-pressed="${ti===s.tab}" data-tab="${ti}">${ti}</button>`).join('')
  const add=()=>btn('new',actionText(),'plus','li-primary')
  const optsSelect=(field,val,list)=>`<select aria-label="${val}" data-field="${field}"><option value="">${val}</option>${list.map(v=>`<option value="${t(v[0])}"${selected(s[field],v[0])}>${t(v[1])}</option>`).join('')}</select>`
- const uniques=list=>[...new Set(list.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN')).map(n=>[n,n])
+ const skillStates={
+  '已星标':r=>r.favorite,'用过':r=>r.used,'已验证':r=>r.verified,'未验证':r=>!r.verified,
+  'MCP 可查':r=>r.shared,'有效果示例':r=>r.examples?.length
+ }
+ const inSkillTab=r=>s.tab==='全部'||(s.tab==='技术与工具'?!['Skill','技能包'].includes(skillRole(r)):s.tab===skillRole(r))
+ function skillMatches(r,except=''){
+  return inSkillTab(r)&&(!s.q||matches(r,s.q,type))&&
+   (except==='category'||!s.category||filed(type,r)===s.category)&&
+   (except==='origin'||!s.origin||s.origin===originOf(r))&&
+   (except==='pack'||!s.pack||s.pack===r.package)&&
+   (except==='filter'||!s.filter||skillStates[s.filter]?.(r))
+ }
  function filters(){
-  if(resources)return (web()?optsSelect('category','全部分类',uniques(rows().filter(r=>r.kind==='网站').map(r=>filed(type,r)))):'')+optsSelect('filter','全部用途',uniques(['收藏','未使用',...resourceUses]))+(db.projects.length?optsSelect('project','全部项目',db.projects.map(p=>[p.id,p.title])):'')
-  const counts=new Map(),other=new Map()
-  for(const r of rows()){
-   const name=filed(type,r),bucket=resources&&web()!==(r.kind==='网站')?other:counts
-   bucket.set(name,(bucket.get(name)||0)+1)
+  if(resources){
+   if(web())return ''
+   const projects=new Set(),uses=new Set(),formats=new Set()
+   const bin=browser.inBin()
+   for(const r of browser.rows()){
+    if(!browser.test(r,true)||s.category&&filed(type,r)!==s.category||s.q&&!matches(r,s.q,type))continue
+    const format=formatOf(r)
+    if(bin){formats.add(format);continue}
+    const links=related(r),inProject=!s.project||links.has(s.project)
+    const states=s.project?[links.get(s.project)]:[...links.values()]
+    if(inProject&&(!s.filter||(s.filter==='未关联'?!links.size:states.includes(s.filter))))formats.add(format)
+    if(s.format&&s.format!==format)continue
+    for(const id of links.keys())if(!s.filter||s.filter===links.get(id))projects.add(id)
+    if(!inProject)continue
+    for(const status of states)uses.add(status)
+    if(!links.size)uses.add('未关联')
+   }
+   if(s.format)formats.add(s.format)
+   const byType=formats.size>1||s.format?optsSelect('format','全部类型',[...formats].map(x=>[x,x])):''
+   if(bin)return byType
+   const choices=db.projects.filter(p=>projects.has(p.id)||p.id===s.project)
+   return byType+(choices.length||s.project?optsSelect('project','全部项目',choices.map(p=>[p.id,p.title])):'')+
+    (uses.size>1||s.filter?optsSelect('filter','全部用途',[...resourceUses,'未关联'].filter(k=>uses.has(k)||k===s.filter).map(k=>[k,k])):'')
   }
-  const categories=[...shelves(type).map(g=>g.name),'未分类'].map(n=>{
-   const jump=!counts.get(n)&&other.has(n)
-   return [n,n+'  ·  '+(jump?(web()?'素材 ':'网站 ')+other.get(n):(counts.get(n)||0))]
-  })
-  const packs=skills?uniques(rows().flatMap(r=>[r.package,...(kind(r)==='技能包'?[label(r)]:[])])):[]
-  return (categories.length||s.category?optsSelect('category','全部分类',categories):'')+
-   (skills?optsSelect('origin','全部来源',skillOrigins.map(k=>[k,k+' · '+rows().filter(r=>originOf(r)===k).length]))+optsSelect('filter','全部状态',uniques(['收藏','用过','已验证','未验证','MCP 可查','有效果示例']))+(packs.length||s.pack?optsSelect('pack','全部技能包',packs):''):'')
+  if(!skills)return ''
+  const facets={category:new Map(),origin:new Map(),filter:new Map(),pack:new Map()}
+  function add(key,value){
+   if(!value)return
+   const map=facets[key]
+   map.set(value,(map.get(value)||0)+1)
+  }
+  for(const r of rows()){
+   if(skillMatches(r,'category'))add('category',filed(type,r))
+   if(skillMatches(r,'origin'))add('origin',originOf(r))
+   if(skillMatches(r,'pack'))add('pack',r.package)
+   if(skillMatches(r,'filter'))for(const k of Object.keys(skillStates))if(skillStates[k](r))add('filter',k)
+  }
+  const field=(key,caption,order,min=1)=>{
+   const map=facets[key]
+   if(!s[key]&&map.size<min)return ''
+   const options=[...new Set([...order,...map.keys(),s[key]])].filter(k=>k&&(map.has(k)||s[key]===k))
+   return optsSelect(key,caption,options.map(k=>[k,k+' · '+(map.get(k)||0)]))
+  }
+  return field('category','全部分类',shelves(type).map(g=>g.name),2)+field('origin','全部来源',skillOrigins,2)+
+   field('filter','全部状态',Object.keys(skillStates))+field('pack','全部技能包',[...facets.pack.keys()].sort((a,b)=>a.localeCompare(b,'zh-CN')))
  }
  root.innerHTML=`<section class="lib2 li-${type}" aria-label="${names[type]}">
   ${resources?'<aside class="rx-rail" aria-label="资源库导航"></aside>':''}
@@ -406,7 +462,7 @@ export function renderLibrary(root,type,arg={}){
   <div class="li-content">${docs?'<aside class="df-rail" aria-label="知识库导航"></aside><section class="df-pane"><div class="df-bar"></div>':resources?'<section class="rx-pane"><div class="li-controls"></div>':''}
    <section class="li-list" tabindex="0" aria-label="记录列表"></section>${docs||resources?'</section>':''}
    <aside class="li-detail" aria-label="详情" hidden></aside></div>
-  <footer class="li-footer"><span role="status"></span>${docs?'<div class="df-receipt" role="status" hidden></div>':''}<span class="li-spacer"></span>${chosen?btn('back','返回当前步骤','back'):''}</footer>
+  <footer class="li-footer"><span role="status"></span>${docs?'<div class="df-receipt" role="status" hidden></div>':''}<span class="li-spacer"></span>${chosen?btn('back','返回当前步骤','back'):resources?'<button class="ws-import" type="button" hidden title="从浏览器导出的收藏夹 HTML 匹配本机图标，保留现有网站清单" data-rx="import-icons">'+glyph('pic',14)+'从收藏夹补充图标</button>':''}</footer>
  </section>`
  const app=root.firstElementChild, get=q=>app.querySelector(q)
  const list=get('.li-list'),aside=get('.li-detail'),search=get('input[type=search]')
@@ -422,7 +478,12 @@ export function renderLibrary(root,type,arg={}){
  function toolbar(){
   syncCategory()
   if(docs){get('.li-head-ops').innerHTML='<button class="li-btn" data-df="new" title="新建文件夹 · Ctrl + Shift + N">'+core.icon('folder',17)+'新建文件夹</button>'+add();return}
-  get('.li-head-ops').innerHTML=btn('shelves',resources?'批量归类':'管理分类','shapes')+add()
+  if(!resources)get('.li-head-ops').innerHTML=btn('shelves','管理分类','shapes')+add()
+  else{
+   const arrange=browser.isArranging()
+   const bulk=web()?'<button type="button" class="li-btn" data-rx="'+(arrange?'done':'arrange')+'">'+core.icon(arrange?'check':'group',16)+(arrange?'完成':'批量整理')+'</button>':browser.overview()?btn('shelves','批量归类','shapes'):''
+   get('.li-head-ops').innerHTML=browser.inBin()||chosen?'':bulk+(arrange?'':add())
+  }
   if(resources){app.classList.toggle('li-weblist',web());return}
   get('.li-tabs').innerHTML=tabs()
   get('.li-filters').innerHTML=filters()
@@ -434,23 +495,18 @@ export function renderLibrary(root,type,arg={}){
  }
  function query(){
   let result=(browser?.rows()||rows()).filter(r=>{
+   if(skills)return skillMatches(r)
    if(docs?!matchesFolder(s,r):s.category&&filed(type,r)!==s.category)return false
    if(s.q&&!matches(r,s.q,type))return false
    if(docs&&!s.q.trim()&&(
     s.tab==='收藏'&&!r.favorite||s.tab==='最近打开'&&!r.lastOpened||
     s.tab==='路径异常'&&paths.get(r.path)?.exists!==false))return false
-   if(skills){
-    if(s.tab==='技术与工具'?!['技术','工具'].includes(kind(r)):s.tab!=='全部'&&s.tab!==kind(r))return false
-    if(s.origin&&originOf(r)!==s.origin)return false
-    if(s.pack&&s.pack!==r.package)return false
-    if(s.filter==='用过'&&!r.used||s.filter==='已验证'&&!r.verified||s.filter==='未验证'&&r.verified||s.filter==='MCP 可查'&&!r.shared||s.filter==='有效果示例'&&!r.examples?.length)return false
-   }
-   if(s.filter==='收藏'&&!r.favorite)return false
    if(resources){
     if(!browser.test(r))return false
+    if(web()||browser.inBin())return true
     const links=related(r),states=s.project?[links.get(s.project)]:[...links.values()]
     if(s.project&&!links.has(s.project))return false
-    if(s.filter==='未使用'&&states.some(x=>x==='参考'||x==='实际使用'))return false
+    if(s.filter==='未关联'&&links.size)return false
     if(resourceUses.includes(s.filter)&&!states.includes(s.filter))return false
    }
    return true
@@ -513,6 +569,7 @@ export function renderLibrary(root,type,arg={}){
   aside.dataset.id=s.id
   for(const v of aside.querySelectorAll('video'))v.pause()
   aside.innerHTML=r?(browser?.inBin()?browser.deletedDetail(r):detail(type,r,related(r),chosen)):''
+  if(r&&aside.querySelector('[data-mark]'))paintMarks(aside)
   aside.scrollTop=scroll
   if(focus&&r&&!keep)core.revealPanel(aside)
   for(const el of list.querySelectorAll('article')){
@@ -543,6 +600,9 @@ export function renderLibrary(root,type,arg={}){
    docStatus=folders.render(records,r=>row(type,r,null,chosen),introMark('docs',false),scanning)
   }else if(resources){
    docStatus=browser.paint(records,introMark(type,web()))||''
+   const importBtn=get('.ws-import'),arrange=get('.li-head-ops [data-rx=arrange]')
+   if(importBtn)importBtn.hidden=!web()||browser.inBin()||browser.isArranging()||!rows().some(isSite)
+   if(arrange)arrange.hidden=!records.length
   }else if(!records.length){
    const title=web()?'收藏一个常用网站':skills?'建立技能目录':'收藏第一份灵感'
    const tip=web()?'填入网址，写下它适合解决的问题。':messages[type]
@@ -554,7 +614,7 @@ export function renderLibrary(root,type,arg={}){
    const holder='li-lines'
    list.innerHTML=`${cols?`<div class="li-cols">${cols}</div>`:''}<div class="${holder}">${records.slice(0,s.limit).map(r=>row(type,r,null,chosen)).join('')}</div>${s.limit<records.length?btn('more','再显示 '+Math.min(LIMIT,records.length-s.limit)+' 条','down','li-more'):''}`
   }
-  const status=get('[role=status]')
+  const status=get('.li-footer [role=status]')
   status.textContent=`${scanning?(checking?'正在核对路径':'路径检查失败'):docStatus||records.length+' 条'}${!docStatus&&s.limit<records.length?'　·　已显示 '+s.limit+' 条':''}${chosen?'　·　为「'+(chosen.stage||node?.title||'当前步骤')+'」选择引用':''}`
   status.title=status.textContent
   reveal((s.id&&records.some(x=>x.id===s.id))?s.id:'')
@@ -568,12 +628,13 @@ export function renderLibrary(root,type,arg={}){
  }
  function showSaved(id){
   relations.clear()
+  if(web()&&s.zone==='web'&&!s.q.trim()){setTab(find(type,id))}
   if(browser?.overview()||s.zone==='albums'||!query().some(r=>r.id===id)){reset(id);return}
   s.id=id;s.closed=false
   toolbar();draw();align();persist();check()
  }
  function changeFilters(){
-  folders?.clear();browser?.changing();explicit=false;s.id='';s.limit=LIMIT;s.closed=false;draw(0)
+  folders?.clear();browser?.changing();explicit=false;s.id='';s.limit=LIMIT;s.closed=false;if(!docs)toolbar();draw(0)
  }
  search.oninput=e=>{if(!e?.isComposing){s.q=search.value;changeFilters()}}
  search.oncompositionend=()=>{if(s.q!==search.value)search.oninput()}
@@ -592,19 +653,22 @@ export function renderLibrary(root,type,arg={}){
    const field=e.target
    field.disabled=true
    try{
-    await commit('已移到「'+field.value+'」',assign(type,[item.id],field.value))
+    await commit('已移到「'+field.value+'」',assign(shelfType(type,item),[item.id],field.value))
     toolbar();draw()
    }catch(ex){field.value=filed(type,item);toast(ex.message)}
    finally{field.disabled=false}
    return
   }
   if(e.target.dataset.field){
+   if(resources&&['project','topic'].includes(e.target.dataset.field))s.filter=''
+   if(resources&&e.target.dataset.field==='topic'){s.format='';s.project=''}
    s[e.target.dataset.field]=e.target.value
    changeFilters()
    core.revealPanel(list)
   }
  }
  app.addEventListener('error',e=>{
+  if(e.target.closest?.('[data-mark]'))return
   if(e.target.matches('.lib2 img,.lib2 video')){
    const fallback=document.createElement('span')
    fallback.className='li-preview-error'
@@ -625,8 +689,8 @@ export function renderLibrary(root,type,arg={}){
   if(!e.target.matches('.li-body')||!['ArrowUp','ArrowDown'].includes(e.key))return
   e.preventDefault()
   const before=e.key==='ArrowUp',row=e.target.closest('article')
-  const next=before?row.previousElementSibling:row.nextElementSibling
-  if(next)next.querySelector('.li-body').focus()
+  const all=[...list.querySelectorAll('article .li-body')],next=all[all.indexOf(e.target)+(before?-1:1)]
+  if(next)next.focus()
   else if(before)search.focus()
   else list.querySelector('[data-action=more]')?.focus()
  }
@@ -675,16 +739,21 @@ export function renderLibrary(root,type,arg={}){
   const original=find(type,initial.id)
   const blank=skills?{kind:s.tab==='技术与工具'?'技术':s.tab==='技能包'?'技能包':'Skill',package:s.pack||''}:resources?{kind:web()?'网站':'素材',license:'未确认'}:{}
   const draft={...blank,...initial}
-  const el=form(original?'编辑记录':actionText(),editorFields(type,{...draft,category:(original?filed(type,original):folders?.folder()||s.category)||''}),async data=>{
-   const destination=resolveName(type,data.category)
-   delete data.category
+  const el=form(original?(isSite(original)?'编辑网站':'编辑记录'):actionText(),editorFields(type,{...draft,category:(original?filed(type,original):folders?.folder()||s.category)||''}),async data=>{
+   const destination=resolveName(scope(),data.category)
+   if(isSite(draft)&&!original)data.category=destination==='未分类'?'':destination
+   else delete data.category
+   if(isSite(draft)&&!data.desc?.trim())throw Error('请用一句话写明网站能做什么。')
+   if(isSite(draft)&&(!siteHost(data.url)||!/^https?:\/\//i.test(data.url)))throw Error('请填写不含账号和密码的 http:// 或 https:// 完整网址。')
    if(data.url&&!safeUrl(data.url))throw Error('网页地址需要以 https:// 或 http:// 开头。')
    if(data.path&&/^https?:/i.test(data.path))throw Error('请将网址填入链接栏，文件位置需要本机路径。')
    if(resources&&!(data.path||data.url||data.desc||data.title))throw Error('请至少填写一条灵感或选择一份素材。')
    if(skills&&!(data.title&&data.desc))throw Error('请写明名称和用途。')
-   const duplicate=(docs||resources)&&rows().find(x=>x.id!==original?.id&&(data.path&&pathNorm(data.path)===pathNorm(x.path)||data.url&&x.url===data.url))
-   if(resources&&!duplicate&&db.settings.resourceTrash?.some(({record:r})=>data.path&&pathNorm(data.path)===pathNorm(r.path)||data.url&&r.url===data.url))throw Error('回收站里有同一文件或网址，请先恢复原记录。')
-   if(duplicate)throw Error('已经收录为「'+label(duplicate)+'」。可在原记录中补充分类或关联项目。')
+   const key=siteKey(data.url)
+   const urlMatch=r=>!!data.url&&isSite(draft)===isSite(r)&&(data.url===r.url||key&&key===siteKey(r.url))
+   const duplicate=(docs||resources)&&rows().find(x=>x.id!==original?.id&&(data.path&&pathNorm(data.path)===pathNorm(x.path)||urlMatch(x)))
+   if(resources&&!duplicate&&db.settings.resourceTrash?.some(({record:r})=>data.path&&pathNorm(data.path)===pathNorm(r.path)||urlMatch(r)))throw Error('回收站里有同一文件或网址，请先恢复原记录。')
+   if(duplicate)throw Error('已经收录为「'+label(duplicate)+'」。请直接编辑原记录。')
    if(docs){
     if(!data.path)throw Error('请先选择文档。')
     const [status]=await rpc('stat',{paths:[data.path]})
@@ -728,8 +797,8 @@ export function renderLibrary(root,type,arg={}){
    r.title=r.title||(r.path?base(r.path):r.url?new URL(r.url).hostname:(r.body||r.desc||'').trim().split('\n')[0].slice(0,70))||'未命名'
    const snapshot=original?{...original}:null,recent=db.recent
    if(original)Object.assign(original,r);else rows().unshift(r)
-   const restoreGroup=assign(type,[r.id],destination)
-   remember(type,r.id);await commit('已保存到'+names[type],()=>{
+   const restoreGroup=assign(scope(),[r.id],destination)
+   remember(type,r.id);await commit('已保存到'+(isSite(r)?'资源网站':names[type]),()=>{
     restoreGroup?.()
     if(original){
      for(const key of Object.keys(original))if(!Object.hasOwn(snapshot,key))delete original[key]
@@ -739,7 +808,7 @@ export function renderLibrary(root,type,arg={}){
    })
    return ()=>showSaved(r.id)
   })
-  const cats=[...shelves(type).map(g=>[g.name]),['未分类']]
+  const cats=[...shelves(scope()).map(g=>[g.name]),['未分类']]
   if(!docs&&cats.length){
    const list=document.createElement('datalist');list.id='li-category-options'
    list.innerHTML=opts(cats.map(([v])=>v))
@@ -749,16 +818,41 @@ export function renderLibrary(root,type,arg={}){
  }
  function exampleEditor(r,index){
   const ex=r.examples?.[index]||{}
-  form(index<0?'添加效果示例':'修改效果示例',exampleFields(ex),async a=>{
+  const el=form(index<0?'添加效果示例':'修改效果示例',exampleFields(ex),async a=>{
    if(!a.resourceId&&!a.path&&!a.url)throw Error('选择一条资源，或填入文件路径、链接。')
    if(a.resourceId){a.path='';a.url=''}
-   if(a.url&&!safeUrl(a.url))throw Error('请输入 https:// 或 http:// 链接。')
+   if(a.url&&!siteHost(a.url))throw Error('请输入 https:// 或 http:// 链接。')
    const examples=r.examples,updated=r.updated
    r.examples=[...(examples||[])]
    if(index<0)r.examples.push(a);else r.examples[index]=a
    r.updated=Date.now();await commit('示例已保存',()=>{r.examples=examples;r.updated=updated})
    return ()=>draw()
   })
+  const kind=el.querySelector('[data-example-source]'),q=el.querySelector('[data-example-query]'),info=el.querySelector('[data-example-info]')
+  const list=el.elements.resourceId,prior=resolveRecord(db,'resources',ex.resourceId)
+  kind.value=ex.resourceId?isSite(prior)?'sites':'resources':ex.path?'file':ex.url?'url':'resources'
+  function view(){
+   const r=!list.disabled&&list.value&&resolveRecord(db,'resources',list.value)
+   info.hidden=!r
+   info.innerHTML=r?(isSite(r)?siteMark(r):'')+'<div><b>'+t(isSite(r)?siteHost(r.url):filed('resources',r))+'</b><p>'+t(r.desc||r.path||r.title)+'</p></div>':''
+   if(isSite(r))paintMarks(info)
+  }
+  function load(initial=false){
+   const fromLibrary=['sites','resources'].includes(kind.value),web=kind.value==='sites'
+   for(const [field,show] of [[q,fromLibrary],[list,fromLibrary],[el.elements.url,kind.value==='url'],[el.elements.path,kind.value==='file']]){
+    field.disabled=!show;field.closest('label').hidden=!show
+   }
+   const id=initial?ex.resourceId:list.value
+   const rows=fromLibrary?db.resources.filter(r=>isSite(r)===web&&matches(r,q.value,'resources')):[]
+   if(initial&&prior&&!rows.includes(prior))rows.unshift(prior)
+   list.innerHTML='<option value="">'+(rows.length?'请选择'+(web?'网站':'素材'):'没有匹配的条目')+'</option>'+rows.map(r=>'<option value="'+t(r.id)+'"'+selected(id,r.id)+'>'+t(label(r))+'</option>').join('')
+   if(!list.value&&q.value.trim()&&rows.length===1)list.value=rows[0].id
+   view()
+  }
+  list.onchange=view
+  kind.onchange=()=>{q.value='';load();if(q.disabled)el.elements[kind.value==='file'?'path':'url'].focus();else q.focus()}
+  q.oninput=()=>load()
+  load(true);el.markClean()
  }
  function linkProject(r){
   if(!db.projects.length){toast('请先在项目中心新建项目。');return}
@@ -788,7 +882,7 @@ export function renderLibrary(root,type,arg={}){
  async function dropped(paths){
   if(!paths?.length)return
   if(!docs&&!resources){toast('请在知识库或资源库登记本机文件。');return}
-  if(resources&&(web()||browser.inBin())){s.tab='灵感与素材';s.zone='all';s.category='';toolbar();changeFilters()}
+  if(resources&&(web()||browser.inBin()||chosen||browser.isArranging())){toast('请在素材分类中添加本机文件。');return}
   if(paths.length===1){
    create({path:paths[0]});return
   }
@@ -817,20 +911,20 @@ export function renderLibrary(root,type,arg={}){
  async function runAction(action,id,d={}){
   const r=lookupItem(id)
   try{
-   if(!docs&&(action==='shelves'||action==='shelf-item'))return organize(type,names[type],{q:s.q,category:s.category,item:action==='shelf-item'?id:''},()=>{toolbar();draw()})
+   if(!docs&&(action==='shelves'||action==='shelf-item'))return organize(scope(),web()?'资源网站':names[type],{q:s.q,category:s.category,item:action==='shelf-item'?id:''},map=>{s.category=map(s.category);if(!s.category&&s.zone==='category')s.zone=web()?'web':'all';toolbar();draw()})
    if(action==='new')return create()
    if(action==='back'){explicit=false;return core.back()}
    if(action==='dir')return await chooseDir()
    if(action==='clear')return reset()
    if(action==='retry')return check()
    if(action==='more'){
-    const n=s.limit;s.limit+=LIMIT;draw()
-    const next=list.querySelectorAll('article')[n]?.querySelector('button')
+    const n=s.limit,groups=list.querySelectorAll('.ws-section').length;s.limit+=LIMIT;draw()
+    const next=(groups?list.querySelectorAll('.ws-section')[groups]:list.querySelectorAll('article')[n])?.querySelector('button')
     next?.focus({preventScroll:true});next?.scrollIntoView({block:'nearest'});return
    }
    if(action==='tab'){
     if(s.tab===d.tab)return
-    Object.assign(s,{tab:d.tab,category:'',pack:'',filter:'',project:''})
+    Object.assign(s,{tab:d.tab,category:'',pack:'',origin:'',filter:'',project:''})
     toolbar();changeFilters()
     const target=[...app.querySelectorAll('[data-tab]')].find(x=>x.dataset.tab===s.tab)
     target?.focus({preventScroll:true})
@@ -847,7 +941,8 @@ export function renderLibrary(root,type,arg={}){
    if(resources&&action==='remove')return await browser.remove(r)
    if(action==='fav'){
     r.favorite=!r.favorite;save()
-    if((docs&&s.tab==='收藏')||s.filter==='收藏'||s.zone==='star'){draw();return}
+    if(skills)get('.li-filters').innerHTML=filters()
+    if((docs&&s.tab==='收藏')||s.filter==='已星标'||s.zone==='star'){draw();return}
     browser?.nav()
     for(const owner of [aside,...list.querySelectorAll('article')]){
      if(owner.dataset.id!==r.id)continue
@@ -867,7 +962,7 @@ export function renderLibrary(root,type,arg={}){
    }
    if(action==='legacy-copy'&&skills&&r.v1?.attachmentPath)return openPath(r.v1.attachmentPath)
    if(action==='open'||action==='website'){
-    const p=action==='website'?r.url:r.path||r.url
+    const p=action==='website'||resources&&isSite(r)?r.url:r.path||r.url
     if(!p)return
     if(await openPath(p)){
      r.lastOpened=Date.now();remember(type,id);save()

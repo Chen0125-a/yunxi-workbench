@@ -1,3 +1,6 @@
+import {isSite,siteHost} from './resource-folders.js'
+import {filed} from './shelves.js'
+import {siteMark,paintMarks} from './site-browser.js'
 import {resolveRecord} from './resource-index.js'
 
 // Project retrospectives use immutable, plain-data snapshots. Live flows stay editable.
@@ -382,38 +385,54 @@ export function renderProjects(root,arg={}){
  }
  function linkEditor(existing,skillOnly=false){
   const current=existing&&p.refs[existing.manual]
-  const html=`<label class="pj-field">资料库<select name="type" ${existing?'disabled':''}>${Object.entries(labels).map(([k,name])=>option(k,name,current?.type||'skills')).join('')}</select></label>
+  const choices=skillOnly?{skills:'Skill'}:{skills:'技能与工具',docs:'文档',resources:'素材',sites:'资源网站',prompts:'提示词',notes:'便签',url:'手动输入网址',file:'本地文件'}
+  const start=current?.type==='resources'&&isSite(find('resources',current.id)||current)?'sites':current?.type||'skills'
+  const html=`<label class="pj-field">资料库<select name="type" ${existing?'disabled':''}>${Object.entries(choices).map(([k,name])=>option(k,name,start)).join('')}</select></label>
   <div class="pj-picklist"><label class="pj-field">查找<input type="search" placeholder="名称、用途、标签" class="pj-find"></label>
-  <label class="pj-field">选择条目<select name="id" required size="5" ${existing?'disabled':''}></select></label></div>
+  <label class="pj-field">选择条目<select name="id" required size="5" ${existing?'disabled':''}></select></label><div class="pj-site" hidden></div></div>
   <div class="pj-path">${browse('path','文件位置或网址',direct(current||{}))}${input('title','显示名称',current?.title)}</div>
   <label class="pj-field">使用状态<select name="use">${optionList(uses,current?.use||(skillOnly?'实际使用':'候选'))}</select></label>
   ${input('reason','选择理由、具体用途或替换原因',current?.reason,'t')}
   <p class="pj-mute">标记「实际使用」后会归入对应类别。其余条目保留在「参考与备选」。原件留在原位置。</p>`
   const form=editor(existing?'编辑引用':'关联资料',html,async d=>{
-   const type=current?.type||d.type,custom=['file','url'].includes(type)
+   const type=current?.type||(d.type==='sites'?'resources':d.type),custom=['file','url'].includes(type)
    const row=current||find(type,d.id)
    if(!custom&&!row)throw Error('请先在相应资料库建立条目。')
-   if(custom&&(!d.path||type==='url'&&!isURL(d.path)))throw Error('请补充有效的文件位置或网页地址。')
-   p.refs??=[]
-   if(!current&&!custom&&p.refs.some(ref=>ref.type===type&&ref.id===row.id))throw Error('已有这条关联，请在项目构成中编辑。')
+   if(custom&&(!d.path||type==='url'&&(!isURL(d.path)||!siteHost(d.path))))throw Error('请补充有效的文件位置或网页地址。')
+   const previous=p.refs,updated=p.updated
+   if(!current&&!custom&&p.refs?.some(ref=>ref.type===type&&ref.id===row.id))throw Error('已有这条关联，请在项目构成中编辑。')
    const ref={type,id:row?.id||uid(),use:d.use,reason:d.reason,
      title:custom?d.title||base(d.path):type==='notes'?noteTitle(find('notes',row.id))||noteTitle(row):row.title,
     path:custom?(type==='file'?d.path:''):row.path,url:custom?(type==='url'?d.path:''):row.url}
    if(type==='prompts'){ref.version=row.version||1;ref.body=row.body}
+   p.refs=[...(previous||[])]
    if(existing)p.refs[existing.manual]={...current,...ref};else p.refs.push(ref)
+   p.updated=Date.now();save()
+   try{await flush()}catch(ex){p.refs=previous;p.updated=updated;save();throw Error('关联未保存。'+ex.message)}
    tab='graph';version='';browseState={key:'',page:0,q:ref.title||''}
-   await store('已更新项目关联');return show
+   toast('已更新项目关联');return show
   })
   const f=q=>form.querySelector(q)
   const populate=()=>{
-   const type=f('[name=type]').value,custom=['file','url'].includes(type)
+   const choice=f('[name=type]').value,type=choice==='sites'?'resources':choice,custom=['file','url'].includes(type)
+   const info=f('.pj-site')
+   info.hidden=true;info.replaceChildren()
+   f('.pj-find').placeholder=choice==='sites'?'查找网站名称、用途、分类或域名':'名称、用途、标签'
+   f('[name=id]').disabled=!!existing||custom
    f('.pj-picklist').hidden=custom;f('.pj-path').hidden=!custom;f('[name=id]').required=!custom&&!existing
    f('.pj-path [data-pj=browse]').hidden=type==='url'
    f('.pj-find').hidden=!!existing
    const term=f('.pj-find').value
    if(!custom){
-    const rows=current?[current]:(db[type]||[]).filter(r=>(!skillOnly||type!=='skills'||r.kind==='Skill')&&filter([r.title,r.id,r.category,r.tags,r.desc,r.usage,r.body],term))
+    const rows=current?[current]:(db[type]||[]).filter(r=>(type!=='resources'||isSite(r)===(choice==='sites'))&&(!skillOnly||r.kind==='Skill')&&filter([r.title,r.id,filed(type,r),r.category,r.tags,r.desc,r.usage,r.body,r.url],term))
     f('[name=id]').innerHTML=rows.map(r=>option(r.id,(type==='notes'?noteTitle(current&&find('notes',r.id))||noteTitle(r):r.title||(r.body||'').split('\n')[0])||'未命名',current?.id||rows[0]?.id)).join('')||'<option value="">暂无匹配条目</option>'
+    const update=()=>{
+     const r=choice==='sites'&&find('resources',f('[name=id]').value)
+     info.hidden=!r
+     info.innerHTML=r?siteMark(r)+'<div><b>'+e(siteHost(r.url))+' · '+e(filed('resources',r))+'</b><p>'+e(r.desc||'未填写用途')+'</p></div>':''
+     if(r)paintMarks(info)
+    }
+    f('[name=id]').onchange=update;update()
    }
   }
   f('[name=type]').onchange=()=>{f('.pj-find').value='';populate()}

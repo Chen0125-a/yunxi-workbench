@@ -15,6 +15,14 @@ The interface is currently in Simplified Chinese. Extract the entire Windows x64
 - **技能库** shows tools by use case, with interactive demos for selected concepts. These examples do not install third-party tools.
 - **自定义侧栏** lets you rename, reorder and hide sidebar entries.
 
+## Find a site by what it does
+
+Go to **资源库 → 资源网站** to group websites by purpose. Search the descriptions, names, domains or tags. Select a card to open the site, or choose **详情** to edit it. Projects and workflows can link to the same record.
+
+![Sample sites grouped by purpose](docs/websites.png)
+
+The screenshot uses fictional data. After adding sites, select **从收藏夹补充图标** to match embedded PNG icons from a browser bookmark export. The app reads the file locally and uses a colored abbreviation for sites without a matching icon. This action only updates icons.
+
 ## Data and AI
 
 Records live in the unencrypted SQLite file `数据/云汐.sqlite` next to the executable. Keep the app in a private writable folder. Before updating, exit the app and MCP clients, back up your entire folder and external files, unpack the new version into a separate folder and copy over the closed data and document directories. Recheck file paths and MCP configuration.
@@ -23,6 +31,6 @@ MCP is optional. The default interface searches only explicitly shared skills. M
 
 ## Development
 
-Clone the repository and run `.\build.ps1` in PowerShell on Windows x64. The script verifies the two pinned downloads, builds the native host, runs five checks and creates the portable ZIP in `dist`. See [contributing](CONTRIBUTING.md) for desktop tests.
+Clone the repository and run `.\build.ps1` in PowerShell on Windows x64. The script verifies the two pinned downloads, builds the native host, runs six checks and creates the portable ZIP in `dist`. See [contributing](CONTRIBUTING.md) for desktop tests.
 
 The project's own source is MIT licensed. [Third-party notices](THIRD_PARTY.md) apply separately.

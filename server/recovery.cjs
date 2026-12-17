@@ -24,6 +24,11 @@ function validateState(state){
   check(object(state)&&object(state.settings),'记录缺少工作台配置。')
   const allowed=new Set([...sections,'settings','recent'])
   check(Object.keys(state).every(k=>allowed.has(k)),'记录包含不支持的数据区。')
+  const sidebarIds=new Set()
+  for(const [section,keys] of [['docs',['全部文档','收藏','最近打开','待整理','路径异常']],['flows',['项目','归档','草稿']]]){
+    const links=state.settings.sidebarViews?.[section]
+    if(Array.isArray(links))for(const row of links)if(object(row)&&keys.includes(row.id))sidebarIds.add(row)
+  }
   function walk(value,depth){
     check(depth<=80,'记录层级过深。')
     if(typeof value==='string')check(!value.includes('\0'),'记录含有无效字符。')
@@ -31,7 +36,7 @@ function validateState(state){
     if(Array.isArray(value)){for(const v of value)walk(v,depth+1);return}
     for(const [k,v] of Object.entries(value)){
       check(!['__proto__','prototype','constructor'].includes(k),'记录中存在非法字段。')
-      if(k==='id'&&v)check(idOk(v),'记录含有无效编号。')
+      if(k==='id'&&v)check(idOk(v)||sidebarIds.has(value),'记录含有无效编号。')
       if(['path','cover','workspace'].includes(k)&&v)
         check(localPath(v)||k==='workspace'&&typeof v==='string'&&validHttp(v),'记录中包含不支持的路径。仅限本机文件和有效的工作区网址。')
       if(k==='url'&&v)check(typeof v==='string'&&validHttp(v),'记录中包含无效网址。')
@@ -151,7 +156,7 @@ function restore(db,args){
     const state=doc.state
     for(const item of state.skills)item.shared=false
     const pref={}
-    for(const k of ['theme','motion','fold','homeView','wallpaperId','wallpapers','shelves','starPhoto','starPhotos','noteOrder','noteSort','scratchId','projectGraph','flowScenes','skillStudio']){
+    for(const k of ['theme','motion','fold','homeView','wallpaperId','wallpapers','shelves','starPhoto','starPhotos','noteOrder','noteSort','scratchId','projectGraph','flowScenes','skillStudio','templateGroups','sidebarViews','resourceTrash','promptTrash','promptScenes','promptCategories','promptRecent']){
       if(Object.hasOwn(state.settings,k))pref[k]=state.settings[k]
     }
     for(const k of ['vault','vaultBackup'])if(Object.hasOwn(cur.state.settings,k))pref[k]=cur.state.settings[k]
