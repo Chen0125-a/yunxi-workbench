@@ -1,0 +1,23 @@
+/* Pointer focus can follow a rerender or return from a dialog. Keep the actual focus
+   and any selected-state styling. Text fields retain their normal editing cues. */
+html[data-input="pointer"] :is(button,[role=button],[role=tab],[role=menuitem],[role=option],a[href],input[type=checkbox],input[type=radio]):focus{
+ outline:none!important
+}
+html[data-input="keys"] :is(button,[role=button],[role=tab],[role=menuitem],a[href]):focus-visible{
+ outline:2px solid var(--accent);outline-offset:-2px
+}
+html :is(button,[role=button],[role=tab],[role=menuitem],[role=option])[data-press=on]:not(:disabled){
+ filter:brightness(.89) saturate(1.12)
+}
+html[data-theme=night] :is(button,[role=button],[role=tab],[role=menuitem],[role=option])[data-press=on]:not(:disabled){
+ filter:brightness(1.32)
+}
+html[data-motion=on] :is(.btn,.iconbtn,.st-btn,.sk-link,#sections,#jump)[data-press=on]:enabled:not([draggable=true]){
+ scale:.975;transition-duration:55ms
+}
+@media(prefers-reduced-motion:reduce){
+ html [data-press=on]{transition:none!important;scale:1!important}
+}
+@media(forced-colors:active){
+ html [data-press=on]{outline:2px inset Highlight!important;outline-offset:-3px}
+}

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="290" viewBox="0 0 1000 290" role="img" aria-labelledby="title desc">
+<title id="title">云汐的数据读写与审批路径</title>
+<desc id="desc">只读接口检索共享技能。开启管理接口后，客户端可以查询记录，写入建议需经过待审箱和用户批准才会进入本地数据库。</desc>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#4477cc"/></marker>
+<style>text{font-family:system-ui,"Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#123056;font-size:19px;text-anchor:middle}.small{font-size:16px;fill:#486488}.b{font-weight:700}.box{fill:white;stroke:#b6ccef;stroke-width:1.5}.edge{fill:none;stroke:#4477cc;stroke-width:2.5;marker-end:url(#a)}</style></defs>
+<rect width="1000" height="290" rx="19" fill="#eff5ff"/>
+<rect x="25" y="95" width="166" height="100" rx="14" fill="#1b57b6"/>
+<text x="108" y="138" style="fill:white" class="b">AI 客户端</text><text x="108" y="166" style="fill:white" class="small">本机 MCP</text>
+<path class="edge" d="M191 131H222Q238 131 238 115V82Q238 66 254 66H282"/>
+<path class="edge" d="M191 159H222Q238 159 238 175V208Q238 224 254 224H282"/>
+<rect class="box" x="284" y="23" width="213" height="86" rx="14"/>
+<text x="390" y="59" class="b">默认只读</text><text x="390" y="86" class="small">检索已共享技能</text>
+<rect class="box" x="284" y="181" width="213" height="86" rx="14"/>
+<text x="390" y="217" class="b">手动开启管理</text><text x="390" y="245" class="small">查记录，准备项目</text>
+<path class="edge" d="M497 224H604"/><text x="550" y="210" class="small">提建议</text>
+<rect x="606" y="181" width="134" height="86" rx="14" fill="#fff5de" stroke="#d9a644"/>
+<text x="673" y="217" class="b">待审箱</text><text x="673" y="245" class="small">你来决定</text>
+<path class="edge" d="M740 224H822"/><text x="781" y="210" class="small">批准</text>
+<rect x="824" y="181" width="149" height="86" rx="14" fill="#ddf6ed" stroke="#64b29e"/>
+<text x="898" y="217" class="b">本机写入</text><text x="898" y="245" class="small">SQLite</text>
+<text x="740" y="61" class="b">默认不共享个人记录</text>
+<text x="740" y="89" class="small">开启管理后，可先读记录。写入需经审核。</text>
+</svg>

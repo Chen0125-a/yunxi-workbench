@@ -1,0 +1,114 @@
+/* A stationary photograph. The scene and its controls render above this plane. */
+#star-layer{position:fixed;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .24s var(--ease);contain:strict}
+#star-layer img{position:absolute;inset:0;width:100%;height:100%;object-fit:var(--fit,cover);object-position:var(--pos);transform-origin:var(--pos);scale:var(--zoom);filter:var(--soften,none);pointer-events:none}
+#star-layer img.photo-enter{animation:photo-in .36s ease both}
+@keyframes photo-in{from{opacity:0}to{opacity:1}}
+body[data-photo=on] #star-layer:after,body[data-photo=on] .sky-glow,body[data-photo=on] .sea-limit,body[data-photo=on] #galaxy:before{transition:opacity .26s ease}
+body[data-pure=yes] #star-layer:after,body[data-photo=on][data-pure=yes] :is(.sky-glow,.sea-limit),body[data-photo=on][data-pure=yes] #galaxy:before{opacity:0}
+body[data-photo=on][data-page=home][data-pure=yes] #bar{background:color-mix(in srgb,var(--surface) 77%,transparent);backdrop-filter:blur(16px)}
+.ph-pixels,.wp-pixels{font-size:12px;line-height:1.6;color:var(--muted);font-variant-numeric:tabular-nums}
+.ph-framing{display:flex;background:var(--soft);border-radius:13px;padding:3px;gap:3px;margin-bottom:16px}
+.ph-framing button{flex:1;padding:7px 0;font-size:13px;border-radius:10px}
+.ph-framing button:hover,.ph-framing button[aria-pressed=true]{color:var(--accent);background:var(--surface);box-shadow:0 2px 6px #18346312}
+.ph-framing button[data-ph]{color:var(--accent)}
+#star-layer:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 88%,transparent),transparent 19%,transparent 84%,color-mix(in srgb,var(--bg) 32%,transparent))}
+body[data-photo=on][data-page=home] #star-layer{opacity:var(--photo-amount)}
+body[data-photo=on][data-photo-pages=yes]:not([data-page=home]) #star-layer{opacity:calc(var(--photo-amount) * .18);transition:opacity .24s var(--ease),filter 0s linear .21s;filter:blur(14px)}
+body[data-photo=on] #bar{--muted:color-mix(in srgb,var(--ink) 76%,var(--bg));color:var(--ink)}
+body[data-photo=on][data-page=home] #bar{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 44%,transparent),transparent)}
+body[data-photo=on] #jump{background:color-mix(in srgb,var(--surface) 83%,transparent)}
+body[data-photo=on] .sky-glow{opacity:var(--photo-edge)}
+body[data-photo=on] .sea-limit{opacity:.38}
+body[data-photo=on] #galaxy:before{content:"";position:absolute;z-index:-4;inset:-10% -6%;pointer-events:none;background:radial-gradient(ellipse 49% 59% at center,var(--bg) 9%,color-mix(in srgb,var(--bg) 68%,transparent) 44%,transparent 97%);opacity:var(--photo-glow)}
+body[data-photo=on] #dashboard{
+ --photo-pane:color-mix(in srgb,var(--surface) var(--photo-glass),transparent);
+ --muted:color-mix(in srgb,var(--ink) 80%,var(--bg));--stroke:color-mix(in srgb,var(--surface) 79%,transparent)}
+body[data-photo=on] :is(.station,#overview){
+ background:linear-gradient(128deg, color-mix(in srgb,var(--photo-pane) 69%,var(--surface)),var(--photo-pane) 62%,color-mix(in srgb,var(--photo-pane) 92%,transparent));
+ border-color:var(--stroke);backdrop-filter:blur(var(--photo-backdrop)) saturate(128%);
+ box-shadow:inset 0 1px 1px #ffffff68,0 3px 7px #0b285315,0 14px 34px #11295817}
+body[data-photo=on] #overview{background-color:color-mix(in srgb,var(--surface) 12%,transparent)}
+body[data-photo=on] .station:is(:focus-visible,:hover){background-color:var(--glass);box-shadow:0 0 0 2px var(--stroke),0 13px 36px #1660ba2a}
+body[data-photo=on] #legend span.hint-on{border-radius:28px;background:var(--photo-pane);backdrop-filter:blur(16px);padding:6px 16px;color:var(--ink)}
+html[data-theme=night] body[data-photo=on] .mist{
+ width:calc(var(--diam)*1.38);height:calc(var(--diam)*1.38);
+ background:radial-gradient(ellipse at center,#051938d6 0%,#08234baa 36%,#0633655e 54%,transparent 71%);
+ box-shadow:none}
+html[data-theme=night] body[data-photo=on] #ball{filter:brightness(1.1)}
+body[data-photo=on] #overview .scratch textarea::placeholder{color:var(--muted)}
+html[data-theme=night] body[data-photo=on] #dashboard{--stroke:#dfedff44}
+html[data-theme=night] body[data-photo=on] :is(.station,#overview){box-shadow:inset 0 1px 1px #ffffff17,0 8px 35px #00133328}
+.st-page .st-wall-row{align-items:center;gap:16px;margin:0 0 18px}
+.st-photo-state{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted);margin-right:auto}
+.st-wall-row .st-btn{flex-shrink:0}
+#photo-editor{position:fixed;inset:0 18px 0 auto;padding:0;margin:auto 0;max-height:calc(100dvh - 32px);width:clamp(326px,27vw,392px);border:1px solid var(--stroke);border-radius:24px;overflow:hidden;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(28px);box-shadow:0 26px 84px #041b4033,0 1px 3px #06245419}
+#photo-editor::backdrop{background:transparent;backdrop-filter:none}
+#photo-editor[open]{display:flex;flex-direction:column;animation:ph-open .28s var(--ease)}
+@keyframes ph-open{from{opacity:.2;transform:translateX(16px)}}
+.ph-toolbar,.ph-foot,.ph-heading,.ph-check,.ph-add,.ph-history{display:flex;gap:10px;align-items:center}
+.ph-toolbar,.ph-heading{justify-content:space-between}
+.ph-toolbar{padding:17px 19px 12px}
+.ph-toolbar .btn{font-size:13px;height:32px;padding:0 10px}
+.ph-scroll{padding:5px 20px 12px;overflow:auto;overscroll-behavior:contain}
+.ph-add{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
+.ph-add button{font-size:14px;border-radius:12px;background:var(--soft);color:var(--accent);height:42px;font-weight:570}
+.ph-add button:hover,.ph-add button[aria-expanded=true]{box-shadow:inset 0 0 0 1px var(--accent)}
+.ph-history{padding:12px 3px 8px;overflow:auto;gap:9px}
+.ph-history button,.ph-mosaic button{position:relative;flex:none;width:66px;aspect-ratio:1.45;border-radius:9px;overflow:hidden;background:var(--soft);font-size:12px}
+.ph-history button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
+.ph-history span{position:absolute;background:#15294399;inset:auto 0 0;color:#f3faff}
+.ph-history img,.ph-mosaic img{width:100%;height:100%;object-fit:cover}
+.ph-history img{position:absolute;inset:0}
+.ph-mosaic{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:clamp(120px,23vh,215px);overflow-y:auto;padding:4px}
+.ph-mosaic button{width:100%}.ph-mosaic button img{min-width:0}
+.ph-mosaic button:hover{outline:2px solid var(--accent)}
+.ph-images input{margin:10px 0 5px}.ph-mosaic p{grid-column:1/-1}
+.ph-source{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-message:not(:empty){padding-top:6px;color:var(--accent);font-size:13px}.ph-message.bad{color:var(--danger)}
+#photo-editor fieldset{border:none;margin:0;padding:15px 0 0}
+#photo-editor fieldset:disabled{opacity:.55}
+.ph-heading{margin:0 0 5px}.ph-heading button{color:var(--accent);font-size:13px}
+.ph-slide{display:grid;align-items:center;grid-template-columns:59px minmax(0,1fr) 42px;min-height:36px;gap:11px;font-size:13px}
+.ph-slide input{cursor:pointer;margin:0;width:100%;accent-color:var(--accent);padding:0}
+.ph-slide output{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+#photo-editor summary{padding:8px 0;cursor:pointer;font-size:13px}
+.ph-check{font-size:13px;cursor:pointer;gap:8px;padding:5px 0 9px}.ph-check input{width:15px;height:15px;margin:0}
+.ph-hint{font-size:12px;color:var(--muted)}
+
+.ph-foot{border-top:1px solid var(--line);padding:14px 20px 18px}.ph-foot button{flex:1}
+#photo-editor.ph-peek{inset:auto 20px 14px auto;flex-direction:row;width:auto;border-radius:17px;align-items:center;min-height:0}
+.ph-peek .ph-scroll,.ph-peek .ph-toolbar h2{display:none}
+.ph-peek .ph-toolbar,.ph-peek .ph-foot{padding:8px;border:none}.ph-peek .ph-foot{padding-left:0}
+.ph-peek .ph-toolbar button{height:36px}
+@media(max-height:680px){.ph-slide{min-height:31px}.ph-toolbar{padding:12px 18px 8px}.ph-foot{padding:10px 16px}.ph-hint{font-size:11px}}
+
+/* Only the workspace crosses over. The photograph, top controls and keyboard remain live. */
+:root{view-transition-name:none}
+html.capturing #view{view-transition-name:workspace}
+::view-transition,::view-transition-group(*),::view-transition-image-pair(*),::view-transition-old(*),::view-transition-new(*){pointer-events:none!important}
+::view-transition-group(workspace){animation:none}
+::view-transition-image-pair(workspace){isolation:isolate}
+::view-transition-old(workspace){mix-blend-mode:normal;animation:depart .138s cubic-bezier(.22,.05,.2,1) both}
+@keyframes depart{from{opacity:1}to{opacity:0}}
+html[data-motion=off]::view-transition-group(*),html[data-motion=off]::view-transition-old(*),html[data-motion=off]::view-transition-new(*){animation:none}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none}}
+
+/* Keep the translated surface and the button in a single coordinate system. */
+.sky-body{position:absolute;inset:0;isolation:isolate;pointer-events:none}
+.sky-hit{position:absolute;left:50%;top:50.8%;translate:-50% -50%;width:calc(var(--diam) * 1.06);aspect-ratio:1;border-radius:50%;padding:0;border:0;pointer-events:auto;cursor:pointer;touch-action:none;user-select:none;background:transparent!important;box-shadow:none!important}
+.sky-hit:focus-visible{outline-offset:6px;outline:2px dashed var(--accent)}
+.sky-body .mist{transform:none;translate:-50% -50%}
+.station::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;border:1px solid color-mix(in srgb,var(--port) 63%,white);box-shadow:0 7px 26px color-mix(in srgb,var(--port) 16%,transparent),inset 0 0 16px color-mix(in srgb,var(--port) 10%,transparent);transition:opacity .2s}
+.looking .station.linked::after{opacity:.45;transition-delay:.16s}
+.looking .station.chosen::after{opacity:.96;transition-delay:0s}
+html:not([data-motion=off]) .looking .station.chosen .orb-icon{transform:translateY(-1px) scale(1.06)}
+.sky-body .mist,.sky-body .sky-hit{scale:var(--orb-scale,1);transform-origin:center}
+.sky-compact .sky-hit{cursor:grab}
+.sky-compact .sky-hit.gripping{cursor:grabbing}
+.sky-compact .sky-body{will-change:transform}
+.sky-changing .station{pointer-events:none;transition:none;will-change:transform,opacity}
+.sky-closed #home-doors{visibility:hidden;pointer-events:none}
+#legend .globe-hint{display:none}
+#galaxy:has(.sky-hit:is(:hover,:focus-visible)):not(:has(.gripping))+#legend>span:first-child{display:none}
+#galaxy:has(.sky-hit:is(:hover,:focus-visible)):not(:has(.gripping))+#legend .globe-hint{display:block;opacity:1;font-size:12px}
+body[data-photo=on] #legend .globe-hint{background:var(--photo-pane);color:var(--ink);padding:6px 14px;border-radius:18px}

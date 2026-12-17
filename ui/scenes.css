@@ -1,0 +1,40 @@
+.sea-limit{position:absolute;inset:0;pointer-events:none;overflow:clip}
+#main[data-scene=alpine] :is(.sky-glow,.sea-limit){display:none}
+#main[data-scene=alpine]{background:linear-gradient(transparent,var(--bg) 15%)}
+#chart{min-width:0}
+
+
+#gallery{position:relative;min-height:0;flex:1;margin:0 4px 0 4px;isolation:isolate}
+#scene-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.scene-hint{opacity:0;position:absolute;transition:opacity .2s,transform .26s var(--ease);pointer-events:none;text-align:center;font-size:13px;transform:translateY(8px)}
+.scene-hint.hint-on{opacity:1;transform:none}
+[data-scene=alpine] #gallery{border-radius:26px;overflow:hidden;box-shadow:0 12px 44px #14355f19;background:linear-gradient(180deg,#87c7fc,#deeaf5 45%,#2d6d93)}
+.land-clock{position:absolute;left:5.2%;top:5%;color:#102f52;text-shadow:0 2px 16px #f6fcff48;font-size:clamp(44px,5.36vw,97px);font-weight:320;font-family:'Segoe UI Variable Display','Segoe UI Light','Segoe UI',sans-serif;line-height:1.18;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.land-clock span{font:550 14px/1.5 'Microsoft YaHei UI';letter-spacing:.08em;display:block;margin:6px 0 0 4px}
+[data-theme=night] .land-clock{color:#fff;text-shadow:0 2px 16px #0a174a81}
+[data-theme=warm] .land-clock{color:#54281c}
+[data-scene=alpine] .mytime{display:none}
+[data-scene=alpine] .scene-nav{position:absolute;left:50%;transform:translateX(-50%);width:min(91%,870px);bottom:6%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding:17px 15px 14px;background:linear-gradient(118deg,#e5f8ff52,#c0dcff21);backdrop-filter:blur(22px) saturate(1.35);box-shadow:inset 0 1px 1px #fff8,inset 0 -1px 1px #fff2,0 18px 55px #041a3723;border-radius:27px;animation:fadeArt .38s var(--ease)}
+[data-scene=alpine] .scene-nav button{flex-direction:column;color:#fff;font-size:14px;gap:9px;text-shadow:0 1px 7px #00214b99;transition:transform .34s var(--ease);font-weight:540}
+[data-scene=alpine] .orb-icon{width:clamp(36px,3.8vw,58px);box-shadow:inset 0 2px 2px #ffffff85,inset 0 -3px 6px #0002,0 6px 18px #062c5626}
+[data-scene=alpine] .scene-nav button:is(:hover,:focus-visible) .orb-icon{transform:translateY(-4px)}
+[data-scene=alpine] .scene-nav button:is(:hover,:focus-visible) i{transform:scale(1.14)}
+[data-scene=alpine] .scene-hint{bottom:calc(6% + clamp(116px,4vw + 77px,140px));left:7%;width:86%;color:white;text-shadow:0 2px 7px #07142d,0 0 20px #07142d;font-weight:550}
+
+@media(max-width:1090px){
+[data-scene=alpine] .scene-nav{width:95%;padding:12px 7px;border-radius:20px}
+[data-scene=alpine] .scene-nav button{font-size:12px;gap:5px}
+.land-clock span{font-size:12px;margin-top:3px}
+[data-scene=alpine] .scene-hint{bottom:calc(6% + 100px)}
+}
+@media(max-height:690px){.land-clock{top:4%;font-size:44px}.land-clock span{font-size:12px}
+}
+#galaxy{overflow:clip}
+
+
+
+/* Keep eight anchors on stable compositing layers. Avoid invalidating glass
+   and icon surfaces at the first hover. The rays carry the bright response. */
+.station{opacity:.998;transition:opacity .21s;transform:translate3d(-50%,-50%,0);will-change:opacity}
+.looking .station:not(.linked){opacity:.68}
+.station .orb-icon svg{filter:none}

@@ -1,0 +1,42 @@
+.pj-space:has(>.tu){overflow:hidden}
+.pj-nav:has([data-key=tutorial]){gap:clamp(10px,1.45vw,24px);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.tu-dialog{height:min(75vh,780px);padding-top:0}
+.tu{display:flex;flex-direction:column;min-width:0;height:100%;background:var(--glass);border-radius:18px;border:1px solid var(--line);overflow:hidden}
+.tu-head,.tu-prompt>div,.tu footer{display:flex;gap:12px;align-items:center}
+.tu-head{border-bottom:1px solid var(--line);padding:12px 20px}
+.tu-head strong,.tu-head select{max-width:55%;font-size:15px;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.tu-head span{font-size:13px;color:var(--muted);margin-right:auto;white-space:nowrap}
+.tu-body{min-height:0;flex:1;display:grid;grid-template-columns:clamp(208px,23%,310px) minmax(0,1fr)}
+.tu-body nav,.tu article{scrollbar-width:thin;overflow:auto;min-height:0;overscroll-behavior:contain}
+.tu-body nav{position:relative;padding:12px;border-right:1px solid var(--line)}
+.tu-body nav button{width:100%;display:flex;align-items:flex-start;position:relative;gap:12px;text-align:left;padding:12px;border-radius:12px;font-size:14px;font-weight:550;overflow-wrap:anywhere;transition:background .16s}
+.tu-body nav span{display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%;color:var(--muted);background:var(--surface);border:1px solid var(--line);font:600 12px/1.4 "Segoe UI"}
+.tu-body nav button:not(:last-child) span:after{content:"";width:1px;position:absolute;top:42px;bottom:-10px;background:var(--line)}
+.tu-body small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:3px}
+.tu-body nav button:hover,.tu .tu-links button:hover,.tu-btn:hover{background:var(--soft);color:var(--accent)}
+.tu-body nav button[aria-current=step]{background:var(--soft);color:var(--accent)}
+.tu-body nav button[aria-current=step] span,.tu-btn.tu-main{color:var(--surface);background:var(--accent);border-color:var(--accent)}
+.tu article{background:var(--surface);user-select:text;padding:clamp(20px,2.4vw,42px) max(26px,calc((100% - 850px)/2));font-size:15px;line-height:1.82;overflow-wrap:anywhere;scrollbar-gutter:stable}
+.tu article:focus{outline:none}
+.tu-jump{padding:1px 7px;float:right;font-weight:500;color:var(--accent);border-radius:7px}.tu-jump:hover{background:var(--soft)}
+.tu-meta{font-size:13px;color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+.tu h2{margin:4px 0 0;font-size:24px;line-height:1.4}
+.tu article p{white-space:pre-wrap;margin:8px 0 16px}
+.tu aside{border-left:3px solid var(--accent);padding-left:14px;color:var(--muted);margin:12px 0 20px;font-size:14px}
+.tu-row{display:grid;grid-template-columns:6.3em minmax(0,1fr);margin:12px 0;white-space:pre-wrap}
+.tu-row>b{font-size:14px;color:var(--muted)}
+.tu-prompt{margin:20px 0;padding:16px 20px;border-radius:15px;background:color-mix(in srgb,var(--soft) 66%,var(--surface));border:1px solid var(--line)}
+.tu-prompt>div{justify-content:space-between;color:var(--accent);font-size:14px}
+.tu .tu-prompt p{margin:10px 0 0}
+.tu-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:35px;padding:6px 13px;color:var(--ink);border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:550;background:var(--surface);flex:none;transition:filter .14s,transform .14s}
+.tu-btn:hover{filter:brightness(.96)}.tu-btn:active{transform:scale(.98)}
+.tu h3{font-size:15px;margin:24px 0 6px}
+.tu-links button{display:grid;width:100%;text-align:left;grid-template-columns:7.5em minmax(0,1fr) 18px;align-items:center;gap:6px;padding:12px 8px;border-top:1px solid var(--line)}
+.tu-links button span{font-size:12px;color:var(--muted)}
+.tu footer{margin:24px 0 0;justify-content:flex-end}
+.tu footer>:first-child:not(:only-child){margin-right:auto}
+.tu footer button{max-width:76%}
+.tu-share{width:100%;height:48vh;margin:12px 0;line-height:1.7;resize:vertical}
+@media(max-width:1020px){.tu-head{gap:7px;padding:10px 14px}.tu article{font-size:14px;padding:20px}.tu-body nav{padding:8px}.tu-body nav button{padding-inline:9px}.tu-row{grid-template-columns:5.7em 1fr}.pj-nav:has([data-key=tutorial]) .pj-version select{max-width:124px}}
+
+.tu-section{color:var(--muted);font-size:12px;line-height:1.6;font-weight:600;overflow-wrap:anywhere;padding:11px 7px;border-top:1px solid var(--line);margin-top:10px}.tu-section:first-child{margin-top:0;border-top:0}

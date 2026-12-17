@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+import {blanks,filled,sceneOf,groupByScene,titleParts,matchesPrompt,moveToScene,revise,promptContext,unfiled} from '../ui/prompt-index.js'
+import {resolveRecord} from '../ui/resource-index.js'
+const r={id:'p',kind:'模板',title:'方法｜说明',stage:'核实',scene:'找资料 · Y06',body:'请解释「XX」\n写给 {{读者}}，再询问 {{读者}}，参考 {原片}。',version:1}
+assert.equal(sceneOf(r),'找资料')
+assert.equal(sceneOf({scene:'写作 · 选题'}),'写作 · 选题')
+assert.equal(sceneOf({}),unfiled)
+const legacy={scene:'项目发布 · 流程规范，适用于所有对外发布的作品'}
+assert.equal(sceneOf(legacy),'项目发布')
+assert.equal(moveToScene(legacy,'发布').scene,'发布 · 流程规范，适用于所有对外发布的作品')
+assert.equal(moveToScene(legacy,unfiled).notes,'流程规范，适用于所有对外发布的作品')
+assert.deepEqual(titleParts(r),['方法','说明'])
+assert.deepEqual([...groupByScene([r,{...r,scene:'找资料 · K03'},{}],['策划','找资料']).values()].map(a=>a.length),[2,1,0])
+assert(matchesPrompt(r,'找资 y０６ 读者'))
+assert(!matchesPrompt(r,'找资 y07'))
+assert.deepEqual(moveToScene(r,'对照'),{scene:'对照 · Y06'})
+assert.deepEqual(moveToScene(r,unfiled),{scene:'',tags:'Y06'})
+const data=blanks(r.body)
+assert.equal(data.fields.length,3)
+assert.equal(filled(data,['构图','导演','光影']),'请解释「构图」\n写给 导演，再询问 导演，参考 光影。')
+assert.equal(filled(data,[]),r.body)
+assert.equal(filled(blanks('【填写项目】 / 【粘贴原文】'),['$&','<b>']),'$& / <b>')
+assert.equal(blanks('{"theme":"白"} a {color:blue} 【第一章】「例子」').fields.length,0)
+assert.equal(revise(r,{...r,favorite:true}).version,1)
+const edit=revise(r,{...r,body:'简介'})
+assert.equal(edit.version,2)
+assert.equal(edit.original,r.body)
+assert.equal(edit.history[0].body,r.body)
+assert(!edit.history[0].history)
+assert.equal(resolveRecord({prompts:[],settings:{promptTrash:[{record:r}]}},'prompts','p'),r)
+assert(promptContext({},{stage:'核实'}).applicable(r))
+console.log('PASS 24 assertions covering scene grouping, search, blanks, versions and references')

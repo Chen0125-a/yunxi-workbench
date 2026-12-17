@@ -1,0 +1,74 @@
+/* One permanent route back to settings even when every shortcut is hidden. */
+.side-tools{min-width:0;margin-top:11px;border-top:1px solid var(--line);padding:9px 0 2px;flex:none}
+.side-tools button[data-customize]{border:0;display:flex;width:100%;align-items:center;justify-content:flex-start;gap:10px;min-height:37px;padding:6px 12px;font-size:13px;font-weight:560;color:var(--muted);border-radius:9px;background:transparent}
+.side-tools button[data-customize]:hover{color:var(--accent);background:var(--soft)}
+.side-tools button svg{flex:none}
+.pt-library .pt-rail-scroll,.rx-rail .rx-scroll{scrollbar-gutter:stable}
+.side-docs{margin:0 10px;padding:6px 0;border-top:1px solid var(--line)}
+.side-docs .side-tools{border:0;padding:0;margin:0}
+.side-docs .df-dir{border:0;margin:0;width:100%;height:34px;min-height:34px;border-radius:9px!important}
+.df-quick span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.df-quick button,.pt-nav,.rx-nav{min-width:0}
+.df-quick button svg{flex:none}
+.sk-rail .side-tools,.fm-menu .side-tools{position:sticky;bottom:0;background:var(--bg);z-index:1}
+.sk-rail .side-tools{margin-top:9px}
+.fm-menu:has(.side-tools),.sk-rail:has(.side-tools){padding-bottom:0;scroll-padding-bottom:54px}
+.side-modal[open]{max-height:min(740px,90vh);width:min(94vw,610px);background:var(--surface)}
+.side-modal .modal-top{flex:none}
+.side-modal .modal-in{display:flex;overflow:hidden;padding:0}
+.side-edit{flex:1;min-width:0;display:flex;flex-direction:column;max-height:min(650px,90vh - 78px);padding:10px 22px 0}
+.side-edit header,.side-edit nav,.side-edit footer,.side-ops,.side-panel form>div,.side-tip,.side-row,.side-grip,.side-edit button,.side-panel label{display:flex;align-items:center}
+.side-edit header,.side-tip,.side-edit footer,.side-panel{flex:none}
+.side-edit header{justify-content:space-between;gap:8px;min-height:44px}
+.side-edit nav{padding:3px;border-radius:10px;gap:3px;background:var(--bg)}
+.side-edit button{justify-content:center;gap:6px;font-weight:500}
+.side-edit button:not(.btn){padding:0 10px;height:32px;color:var(--muted);font-size:13px;min-width:0;white-space:nowrap;border-radius:7px}
+.side-edit button:not(.btn):hover:not(:disabled){background:var(--soft);color:var(--accent)}
+.side-edit button:not(.btn):focus-visible{outline-offset:-2px}
+.side-edit nav button[aria-pressed=true]{background:var(--surface);color:var(--accent);font-weight:650;box-shadow:0 1px 4px #0b39751a}
+.side-edit .side-add button,.side-edit .side-tip button,.side-edit .side-none button{color:var(--accent);font-weight:620}
+.side-add button{border:1px solid var(--line)}
+.side-tip{font-size:13px;color:var(--muted);min-height:40px;gap:5px;padding:4px 0 7px}
+.side-tip b,.side-edit .side-title b,.side-title small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--line);border-radius:13px;min-height:55px;scroll-padding:3px}
+.side-row{gap:8px;padding:6px 10px 6px 6px;min-height:53px}
+.side-row+.side-row{border-top:1px solid var(--line)}
+.side-row:hover,.side-current{background:color-mix(in srgb,var(--soft) 54%,transparent)}
+.side-grip{width:23px;justify-content:center;color:var(--muted);height:31px;cursor:grab;opacity:.72}
+.side-grip svg{pointer-events:none}
+.side-row[data-drop=before]{box-shadow:inset 0 2px var(--accent)}
+.side-row[data-drop=after]{box-shadow:inset 0 -2px var(--accent)}
+.side-edit .side-title:not(.btn){flex:1;justify-content:flex-start;gap:8px;padding:0 4px;font-size:14px;text-align:left}
+.side-title b{font-weight:580;color:var(--ink)}
+.side-row small{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.side-row>small{margin-right:10px}
+.side-ops{gap:4px}
+.side-edit .side-ops .side-icon{width:31px;padding:0}
+.side-row .side-ops button:disabled{opacity:.25;cursor:default}
+.side-edit .side-remove:hover:not(.btn){color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
+.side-row[data-hidden=true] .side-title b{color:var(--muted);font-weight:400}
+.side-row[data-hidden=true] button.side-switch{color:var(--accent);background:var(--soft)}
+.side-none{display:flex;align-items:center;justify-content:center;min-height:110px;color:var(--muted)}
+.side-edit footer{padding:15px 0 19px;gap:10px}
+.side-edit footer [role=status]{color:var(--muted);font-size:12.5px;flex:1;overflow:auto;overflow-wrap:anywhere;max-height:55px}
+.side-edit footer [role=status].side-err{color:var(--danger)}
+.side-edit .btn{min-width:80px;min-height:36px}
+.side-edit .btn.primary:disabled{opacity:.48}
+.side-panel{border-radius:13px;padding:14px 16px;margin:10px 0 0;border:1px solid var(--line);background:var(--bg);overflow:auto;max-height:35vh}
+.side-panel strong{display:block;overflow-wrap:anywhere;font-size:15px}
+.side-panel input,.side-panel select{width:100%;background:var(--surface);margin-top:9px;min-height:36px;height:36px}
+.side-panel form>div{margin-top:12px;justify-content:flex-end;gap:8px}
+.side-panel label{color:var(--muted);gap:10px;font-size:13px}
+.side-panel select{margin-top:0;flex:1;min-width:0}
+.side-panel p{font-size:13px;color:var(--muted);margin:6px 0 10px;line-height:1.6}
+.side-panel .side-danger{background:var(--danger);border-color:transparent;color:var(--surface)}
+.side-modal .side-edit [inert]{opacity:.55}
+@media(max-height:680px){
+ .side-edit{padding-top:5px}
+ .side-edit header{min-height:38px}
+ .side-row{min-height:45px}
+ .side-edit footer{padding:10px 0 13px}
+ .side-panel{max-height:38vh}
+ .side-tools{padding:5px 0 0;margin-top:6px}
+}
+@media(max-width:730px){.sk-rail .side-tools{position:static}.side-edit{padding-inline:12px}.side-ops{gap:0}}

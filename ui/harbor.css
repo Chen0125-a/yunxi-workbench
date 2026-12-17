@@ -1,0 +1,64 @@
+.sky-compact .mist{box-shadow:0 15px 62px 9px color-mix(in srgb,var(--blue) 24%,transparent)}
+
+/* The dock and the floating sheet share one editor. */
+#dashboard[data-scene=map] #overview{position:relative;overflow:visible}
+#overview.sheet-out{z-index:2}
+#overview .slip-head{gap:7px;touch-action:none;cursor:grab;flex:none;min-height:31px}
+.slip-head .to-pad{gap:5px}
+.slip-pull,.slip-home,.slip-max,.slip-grab{color:var(--muted);font-size:12px;border-radius:9px;height:30px;flex:none}
+.slip-pull{margin-left:auto;padding:0 9px 0 7px;gap:6px;cursor:grab;background:color-mix(in srgb,var(--soft) 56%,transparent);font-weight:540}
+.slip-pull:hover,.slip-max:hover,.slip-home:hover,.slip-grab:hover{background:var(--soft);color:var(--accent)}
+.scratch .slip-head .fresh{margin-left:0;flex:none}
+.slip-dots{display:inline-block;width:11px;height:15px;background:radial-gradient(circle,currentColor 1.1px,transparent 1.4px) 0 0/5px 5px;opacity:.87;pointer-events:none}
+.slip-home,.slip-max,.slip-grab,.slip-edge,.slip-port{display:none}
+.scratch:has(.slip-head){transform-origin:0 0}
+.scratch.held,.scratch.held .slip-head,.scratch.held .slip-pull,.scratch.held .to-pad{cursor:grabbing}
+.scratch.tension{scale:calc(.995 - var(--pull,0) * .019) calc(.995 + var(--pull,0) * .014);transform-origin:97% 45%;box-shadow:0 2px 6px #00337712,inset -3px 0 10px color-mix(in srgb,var(--blue) 14%,transparent)}
+.scratch.floating{position:absolute;left:0;top:0;z-index:5;will-change:translate;min-height:0;isolation:isolate;box-shadow:0 21px 48px -17px #1649903b,0 4px 9px #15468412,inset 0 1px 1px #fff8;background:linear-gradient(127deg,color-mix(in srgb,var(--surface) 98%,transparent),color-mix(in srgb,var(--surface) 93%,transparent));border-color:var(--stroke)}
+.scratch.floating.held{box-shadow:0 26px 48px -12px #19448844,0 8px 15px #12387515,0 0 0 1px color-mix(in srgb,var(--accent) 24%,transparent),inset 0 1px 2px #fff9}
+html[data-theme=night] .scratch.floating{box-shadow:0 25px 66px #010f2070,0 4px 18px #06172b33,inset 0 1px 1px #ffffff24}
+.scratch.floating:not(.lifting){padding:14px clamp(17px,1.8vw,32px) 15px;border-radius:22px}
+.scratch.floating:not(.lifting) .slip-head{border-bottom:1px solid var(--line);padding-bottom:11px;gap:6px}
+.scratch.floating:not(.lifting) .slip-pull{display:none}
+.scratch.floating:not(.lifting) :is(.slip-max,.slip-home,.slip-grab){display:inline-flex;align-items:center;justify-content:center}
+.slip-max{width:31px}
+.slip-grab{flex:1 1 auto;min-width:21px;cursor:inherit;max-width:150px;margin-inline:auto}
+.slip-grab .slip-dots{transform:rotate(90deg);opacity:.66;height:25px}
+.slip-home{padding-inline:6px;gap:3px}
+.scratch.floating:not(.lifting) textarea{line-height:1.86;font-size:16px;margin:13px 0 7px;border-radius:0;overflow-wrap:anywhere;scrollbar-gutter:stable;caret-color:var(--accent)}
+.scratch.floating .fold-paper{width:min(24%,130px);bottom:12%;opacity:.65}
+.scratch.floating.hasText .fold-paper{opacity:0}
+.scratch.floating .instant-state{margin-right:32px}
+.scratch.floating:not(.lifting) .slip-edge{display:block;position:absolute;touch-action:none;z-index:3}
+.slip-edge[data-edge=n],.slip-edge[data-edge=s]{left:18px;right:20px;height:10px;cursor:ns-resize}
+.slip-edge[data-edge=n]{top:-3px}
+.slip-edge[data-edge=s]{bottom:-3px}
+.slip-edge[data-edge=e],.slip-edge[data-edge=w]{top:16px;bottom:21px;width:10px;cursor:ew-resize}
+.slip-edge[data-edge=e]{right:-3px}
+.slip-edge[data-edge=w]{left:-3px}
+.slip-edge[data-edge^=n]:not([data-edge=n]),.slip-edge[data-edge^=s]:not([data-edge=s]){width:22px;height:22px}
+.slip-edge[data-edge=nw]{top:0;left:0;cursor:nwse-resize}
+.slip-edge[data-edge=ne]{top:0;right:0;cursor:nesw-resize}
+.slip-edge[data-edge=sw]{bottom:0;left:0;cursor:nesw-resize}
+.scratch.floating .slip-edge[data-edge=se]{right:4px;bottom:4px;width:29px;height:29px;cursor:nwse-resize;color:var(--muted);border-radius:10px}
+.slip-edge[data-edge=se]:after{content:'';position:absolute;inset:5px 7px 7px 5px;background:linear-gradient(135deg,transparent 40%,currentColor 42% 47%,transparent 50% 61%,currentColor 63% 68%,transparent 70%);opacity:.7}
+.slip-edge[data-edge=se]:hover{background:var(--soft);color:var(--accent)}
+.sheet-out .slip-port{display:flex;flex:none;justify-content:space-between;padding:0 14px;min-height:55px;border-radius:16px;background:color-mix(in srgb,var(--surface) 48%,transparent);border:1px dashed color-mix(in srgb,var(--accent) 28%,transparent);color:var(--muted);font-size:13px}
+.sheet-out .slip-port b{display:flex;align-items:center;gap:5px;font-weight:550;color:var(--accent)}
+.sheet-out .slip-port:hover,.sheet-out.drop-here .slip-port{background:var(--soft);border-color:var(--accent)}
+.sheet-out.drop-here{outline:2px solid color-mix(in srgb,var(--accent) 40%,transparent);outline-offset:-2px}
+@media(max-width:1120px){.slip-pull{padding-inline:6px}.slip-head .to-pad{gap:3px}.scratch.floating:not(.lifting){padding-inline:15px}}
+
+
+.scratch.floating.held{transition:rotate .11s ease-out}
+.scratch.tension .slip-pull{color:var(--accent);background:var(--soft)}
+html:not([data-motion=off]) #overview.sheet-out:not(.sheet-restored) .slip-port{animation:seat-release .37s var(--ease)}
+@keyframes seat-release{0%{opacity:.45;transform:translateX(-12px) scaleX(1.045)}55%{opacity:1;transform:translateX(2px) scaleX(.982)}100%{transform:none}}
+
+
+
+#overview.drop-here .scratch.floating:not(.lifting){border:1px solid var(--accent);box-shadow:0 12px 36px #12356626,0 0 0 4px color-mix(in srgb,var(--accent) 12%,transparent);padding:12px 16px 9px}
+#overview.drop-here .scratch.floating:not(.lifting) .slip-head{padding-bottom:0;border:none}
+#overview.drop-here .scratch.floating:not(.lifting) .slip-head:after{content:"松手收回";margin-left:auto;color:var(--accent);font-size:13px;font-weight:550}
+#overview.drop-here .scratch.floating:not(.lifting) :is(.fresh,.slip-max,.slip-home,.slip-edge){display:none}
+#overview.drop-here .scratch.floating:not(.lifting) textarea{margin-top:7px;font-size:15px}

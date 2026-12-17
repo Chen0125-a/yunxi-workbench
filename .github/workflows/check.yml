@@ -1,0 +1,26 @@
+name: Windows build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build, check the backend and package a fresh Windows archive
+        shell: pwsh
+        run: ./build.ps1 -QA
+      - name: Verify archive digest
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist -Filter *.zip
+          if ($zip.Count -ne 1) { throw 'Expected one portable zip' }
+          $digest = (Get-FileHash $zip.FullName).Hash.ToLowerInvariant()
+          if ((Get-Content dist/SHA256SUMS.txt -Raw).Trim() -ne "$digest  $($zip.Name)") { throw 'ZIP mismatch' }
