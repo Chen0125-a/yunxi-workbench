@@ -80,32 +80,96 @@ function check(p,row){
  if(missing.length)throw Error('项目资料不完整，未进入待审箱。缺少 '+missing.join('、')+'。请按实际文件补齐，不能虚构验收。')
  if(p.workflow)workflow.check(p.workflow,p)
 }
-function verify(state,item,files,blocked){
- const p=item.patch
- const safe=raw=>{
-  if(!raw||/^https?:\/\//i.test(raw))return
-  const f=files.documentPath(local(raw))
-  if(blocked.some(d=>files.inside(d,f)))throw Error('不可引用工作台程序或记忆库的内部文件。')
-  return f
- }
- if(p.workspace&&!/^https?:\/\//i.test(p.workspace)){
-  const ws=files.folderPath(local(p.workspace))
-  if(blocked.some(d=>files.inside(d,ws)))throw Error('请选择独立项目目录。')
- }
- const assets=[p.output,p.cover,p.demo,...p.archiveFiles||[],...(p.fileRefs||[]).map(o=>o.path),...p.checkpoint?.evidence||[]]
- for(const raw of new Set(assets)){
-  const f=safe(raw)
-  if(!f)continue
+// Only the desktop checks local paths. Group all uses of the same path before
+// deciding whether an absent reference may be retained as a note.
+function verifyMedia(f){
   const fs=require('node:fs')
   if(!fs.statSync(f).size)throw Error('项目文件为空。'+f)
-  if(!photo.test(f)&&!movie.test(f))continue
+  if(!photo.test(f)&&!movie.test(f))return
   const b=Buffer.alloc(20),fd=fs.openSync(f,'r')
   try{fs.readSync(fd,b)}finally{fs.closeSync(fd)}
   const h=b.toString('hex'),s=b.toString('latin1')
   const ext=win32.extname(f).toLowerCase().slice(1)
   const match=/^(jpg|jpeg|jfif)$/.test(ext)?h.startsWith('ffd8ff'):ext==='png'?h.startsWith('89504e470d0a1a0a'):ext==='gif'?s.startsWith('GIF8'):ext==='bmp'?s.startsWith('BM'):ext==='webp'?s.startsWith('RIFF')&&s.slice(8,12)==='WEBP':ext==='webm'?h.startsWith('1a45dfa3'):ext==='avif'?s.slice(4,12)==='ftypavif':s.slice(4,8)==='ftyp'
   if(!match)throw Error('项目媒体格式与扩展名不符。'+f)
+}
+function inspect(state,item,files,blocked,fixes=[]){
+ const p=item.patch,groups=new Map(),issues=[],deferred=new Set()
+ const project=!item.type||item.type==='projects'
+ const add=(obj,field,label,role='required')=>{
+  const raw=obj?.[field]
+  if(!raw||/^https?:\/\//i.test(raw))return
+  const k=key(raw)
+  if(!groups.has(k))groups.set(k,{raw,slots:[],optional:true})
+  const group=groups.get(k)
+  group.slots.push({obj,field})
+  if(role!=='optional'||!group.label)group.label=label
+  if(role!=='optional')group.optional=false
+  if(role==='folder')group.folder=true
  }
+ if(project){
+  add(p,'workspace','项目目录','folder')
+  for(const r of p.fileRefs||[])add(r,'path',r.use+' · '+r.title,['参考','候选'].includes(r.use)?'optional':'required')
+  for(const i of (p.archiveFiles||[]).keys())add(p.archiveFiles,i,'项目档案')
+  for(const i of (p.checkpoint?.evidence||[]).keys())add(p.checkpoint.evidence,i,'版本证据')
+  add(p,'cover','项目封面');add(p,'demo','演示视频');add(p,'output','项目成果')
+  for(const s of p.workflow?.newSkills||[])add(s,'showcasePath','技能演示')
+ }else if(item.type==='skills')add(p,'showcasePath','技能演示')
+ else if(item.type==='docs'||item.type==='resources')add(p,'path',item.type==='docs'?'文档原件':'素材原件')
+ const protectedFile=raw=>blocked.some(d=>files.inside(d,raw))
+ const check=(raw,folder)=>{
+  local(raw)
+  if(protectedFile(raw))throw Error('不可引用工作台程序或记忆库的内部文件。')
+  const f=folder?files.folderPath(raw):files.documentPath(raw)
+  if(protectedFile(f))throw Error('请将原件放在工作台和记忆库之外。')
+  if(folder)return
+  if(item.type==='docs'&&state.docs.some(d=>d.id!==item.targetId&&d.path&&files.equal(f,d.path)))throw Error('这份文档已经登记。')
+  if(item.type!=='docs')verifyMedia(f)
+ }
+ const fixed=new Set()
+ for(const fix of fixes){
+  if(typeof fix.path!=='string'||!groups.has(key(fix.path))||fixed.has(key(fix.path)))throw Error('原文件列表已变化，请重新核对。')
+  const k=key(fix.path)
+  fixed.add(k);groups.get(k).fix=fix
+ }
+ const occupied=new Set(groups.keys())
+ for(const [k,g] of groups){
+  const {raw,slots,label,folder,fix}=g
+  let error
+  try{
+   if(folder&&slots.length!==1)throw Error('项目目录不能同时用作交付文件。')
+   check(raw,folder)
+  }catch(e){error=e}
+  if(!error){
+   if(fix)throw Error('文件状态已变化，请重新核对。')
+   continue
+  }
+  const missing=error.code==='ENOENT'
+  const existing=state.projects?.find(x=>x.id===item.targetId)
+  const critical=existing&&[existing.output,existing.demo,existing.cover,...(existing.archiveFiles||[]).map(a=>a.path||a),...(existing.refs||[]).filter(r=>r.use==='实际使用').map(r=>r.path)].some(x=>typeof x==='string'&&key(x)===k)
+  const optional=missing&&g.optional&&!critical
+  const canPick=missing&&!folder
+  if(fix){
+   if(optional&&fix.keep===true&&fix.to===undefined){deferred.add(k);continue}
+   if(!canPick||fix.keep!==undefined||typeof fix.to!=='string'||win32.extname(local(fix.to)).toLowerCase()!==win32.extname(raw).toLowerCase())throw Error('请选择同格式的原文件，必需文件不能略过。')
+   if(occupied.has(key(fix.to)))throw Error('这个文件已用于其他位置，请核对原件。')
+   occupied.add(key(fix.to))
+   try{check(fix.to,false)}catch(e){throw Error(files.friendly(e))}
+   for(const {obj,field} of slots)obj[field]=fix.to
+   continue
+  }
+  issues.push({id:item.id,title:item.title,path:raw,label,optional:!!optional,canPick,
+   message:missing?(folder?'项目目录不存在':'文件不存在'):files.friendly(error)})
+ }
+ return {issues,deferred}
+}
+function verify(state,item,files,blocked,fixes=[]){
+ const {issues,deferred}=inspect(state,item,files,blocked,fixes)
+ if(issues.length){
+  const {label,path,message}=issues[0]
+  throw Error(label+' · '+message+'（'+win32.basename(path)+'）。未写入任何改动，请重新核对。')
+ }
+ return deferred
 }
 function finish(p,extra,state,now){
  const {checkpoint,archiveFiles,fileRefs}=extra
@@ -114,12 +178,18 @@ function finish(p,extra,state,now){
   p.archiveFiles??=[]
   for(const path of archiveFiles)if(!p.archiveFiles.some(a=>key(a.path)===key(path)))p.archiveFiles.push({path,title:win32.basename(path)})
  }
+ const linkedFiles=[]
  for(const ref of fileRefs||[]){
-  const present=p.refs.find(r=>r.type==='file'&&r.path&&key(r.path)===key(ref.path))
-  if(present)Object.assign(present,ref)
-  else p.refs.push({type:'file',id:randomUUID(),...ref})
+  const pending=extra.deferred?.has(key(ref.path))
+  const same=r=>r.type==='file'&&(r.path||r.pendingPath)&&key(r.path||r.pendingPath)===key(ref.path)
+  const entry=p.refs.find(same)||{type:'file',id:randomUUID()}
+  Object.assign(entry,ref)
+  if(pending){entry.pendingPath=ref.path;entry.path=''}
+  else delete entry.pendingPath
+  if(!p.refs.includes(entry))p.refs.push(entry)
+  linkedFiles.push(entry)
  }
- if(extra.workflow)workflow.attach(state,p,extra.workflow,extra.links,fileRefs||[],now)
+ if(extra.workflow)workflow.attach(state,p,extra.workflow,extra.links,linkedFiles,now)
  if(checkpoint){
   const {title,output,cover,demo,workspace,design,handoff}=p
   const boards=state.flows.filter(f=>f.projectId===p.id)
@@ -141,4 +211,4 @@ function finish(p,extra,state,now){
   p.versions.unshift({...checkpoint,kind:'导入记录',id:randomUUID(),created:now,evidence,snapshot})
  }
 }
-module.exports={schema,check,verify,finish,read,inferMedia}
+module.exports={schema,check,verify,inspect,finish,read,inferMedia}

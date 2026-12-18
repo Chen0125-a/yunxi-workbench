@@ -79,7 +79,12 @@ function run(name,a){
   if(!tool)throw Error('工具未开放。')
   if(!a||typeof a!=='object'||Array.isArray(a)||Object.keys(a).some(k=>!Object.hasOwn(tool.inputSchema.properties,k)))throw Error('参数不匹配。')
   if(name==='search_skills')return search(db().prepare('SELECT card FROM catalog').all().map(o=>JSON.parse(o.card)),a)
-  if(admin&&name==='prepare_project')return prepare(store.managed(db()),a)
+  if(admin&&name==='prepare_project'){
+    const result=prepare(store.managed(db()),a)
+    result.pending=store.pendingProjects(db(),a)
+    if(result.pending.length)result.next='已有建议等待用户批准，尚未写入项目库。请先核对 pending，勿重复提交同一版本。'
+    return result
+  }
   if(!admin||!types.includes(a.type))throw Error('该库未开放。')
   if(name==='search_records'){
     const data=store.managed(db())
@@ -94,7 +99,7 @@ function run(name,a){
         visible.workflows=(data.flows||[]).filter(b=>b.projectId===row.id).map(({id,title})=>({id,title}))
         visible.archiveFiles=(row.archiveFiles||[]).map(o=>o.path)
         visible.checkpoints=(row.versions||[]).slice(0,20).map(({title,kind,created})=>({title,kind,created}))
-        visible.refs=(row.refs||[]).filter(r=>r.type!=='skills'||sharedIds.has(r.id)).map(({type,id,title,reason,use,path})=>({type,id,title,reason,use,...type==='file'?{path}:{}}))
+        visible.refs=(row.refs||[]).filter(r=>r.type!=='skills'||sharedIds.has(r.id)).map(({type,id,title,reason,use,path,pendingPath})=>({type,id,title,reason,use,...type==='file'?{path,...pendingPath?{needsFile:true}:{}}:{}}))
       }
       if(a.type==='flows'||a.type==='templates'){
         visible.nodes=(row.nodes||[]).map(({id,title,status,goal})=>({id,title,status,goal}))

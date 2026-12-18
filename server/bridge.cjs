@@ -65,17 +65,26 @@ function handle(op,args){
     case 'save':return store.transaction(db,()=>store.persist(db,args.state,args.rev))
     case 'mcpStatus':return store.status(db,args)
     case 'mcpAccess':return store.access(db,args.manage,args.compact)
-    case 'review':return store.review(db,args,(state,item,target)=>{
-      // Only the desktop, after a local approval, may verify the existence of an external file.
-      if(item.type==='projects')require('./delivery.cjs').verify(state,item,files,protectedPaths(state))
-      const demos=item.type==='skills'?[item.patch]:item.patch.workflow?.newSkills||[]
-      for(const s of demos)if(s.showcasePath)require('./delivery.cjs').verify(state,{patch:{output:s.showcasePath}},files,protectedPaths(state))
-      if(item.type==='docs'&&item.patch.path){
-        const file=files.documentPath(item.patch.path)
-        if(protectedPaths(state).some(dir=>files.inside(dir,file)))throw Error('不能通过提案登记工作台内部文件或记忆库文档。')
-        if(state.docs.some(d=>d.id!==target?.id&&d.path&&files.equal(file,d.path)))throw Error('这份文档已经登记。')
-      }
-      return require('./records.cjs').apply(state,item,target)
+    case 'checkReference':{
+      const {state}=store.current(db,store.revision(args.rev))
+      const project=state.projects.find(p=>p.id===args.project)
+      const ref=project?.refs?.find(r=>r.type==='file'&&r.id===args.ref&&r.pendingPath)
+      const {win32}=require('node:path')
+      if(!ref||typeof args.path!=='string'||!/^[a-z]:[\\/]/i.test(args.path)||win32.extname(ref.pendingPath).toLowerCase()!==win32.extname(args.path).toLowerCase())throw Error('请补选相同格式的本机原文件。')
+      const key=s=>win32.normalize(s).toLowerCase()
+      if(project.refs.some(r=>r.type==='file'&&r.id!==ref.id&&r.path&&key(r.path)===key(args.path)))throw Error('这份文件已关联到项目，请核对原件。')
+      require('./delivery.cjs').verify(state,{type:'projects',patch:{fileRefs:[{...ref,path:args.path}]}},files,protectedPaths(state))
+      return true
+    }
+    case 'reviewPreview':return store.reviewPreview(db,args,(state,item,target,fixes)=>{
+      const {issues}=require('./delivery.cjs').inspect(state,item,files,protectedPaths(state),fixes)
+      if(!issues.length)require('./records.cjs').validate(item.type,item.patch,target,state)
+      return issues
+    })
+    case 'review':return store.review(db,args,(state,item,target,fixes)=>{
+      // Previews never grant permission. Recheck every declaration inside the approval transaction.
+      const deferred=require('./delivery.cjs').verify(state,item,files,protectedPaths(state),fixes)
+      return require('./records.cjs').apply(state,item,target,deferred)
     })
     case 'loadSiteIcons':return require('./site-icons.cjs').loadIcons(store.data,args.hosts)
     case 'importSiteIcons':{

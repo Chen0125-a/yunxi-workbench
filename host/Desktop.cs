@@ -25,7 +25,7 @@ partial class Desk {
  },true);
 })();";
     static readonly HashSet<string> services=new HashSet<string>{
-        "load","save","mcpStatus","mcpAccess","review","export","restorePreview","restore","backup","stat","loadSiteIcons","importSiteIcons","saveStarPhoto","knowledgeMove","knowledgeDir"
+        "load","save","mcpStatus","mcpAccess","reviewPreview","checkReference","review","export","restorePreview","restore","backup","stat","loadSiteIcons","importSiteIcons","saveStarPhoto","knowledgeMove","knowledgeDir"
     };
     static readonly HashSet<string> docs=new HashSet<string>(StringComparer.OrdinalIgnoreCase){
         ".txt",".md",".markdown",".csv",".tsv",".rtf",".pdf",".epub",

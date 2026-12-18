@@ -133,6 +133,7 @@ function reviewPane(status,chosen){
   btn('refresh','刷新','refresh-cw','st-link')+
   (undo?btn('undo-review','撤销上次更新','undo-2','','title="'+plain(undoText)+'"'):'')+
   (pending.length?btn('batch','批量批准','check','st-main','disabled'):'')+'</div>'+
+  (pending.length?'<div class="st-last">待审内容尚未入库。批准后才会更新项目和资料，原文件保留在原处。</div>':'')+
   (undo?'<div class="st-last">上次批准　'+plain(undoText)+'　·　'+date(undo.at)+'</div>':'')+
   (!pending.length?'<div class="st-none">'+icon('inbox',36)+'<b>没有待审建议</b><p>AI 提交的新内容会显示在这里。</p>'+btn('to-mcp','查看接入方式','arrow-right','st-link')+'</div>':
    pending.map((o,i)=>{
@@ -160,10 +161,71 @@ function detail(o,slot){
  body.classList.add('st-detail-shell')
  return body
 }
-async function guardWrite(work){
+function resolveFiles(items,issues,rest,fixes){
+ return new Promise(resolve=>{
+  const d=document.createElement('dialog'),optional=issues.every(x=>x.optional)
+  const title=optional?'有 '+issues.length+' 份参考文件找不到':'有 '+(items.length-rest.length)+' 项需要处理'
+  const hint=optional?'可以重新选择文件，或先保留参考说明和工作流连线。原件可在项目里补上。':'必需文件无法使用。请先修复，或只批准检查通过的内容。'
+  const risks=items.filter(o=>describe(o).risk).length
+  const btn=(id,text,cls='',attrs='')=>'<button type="button" class="st-btn '+cls+'" data-file-action="'+id+'" '+attrs+'>'+text+'</button>'
+  const base=s=>s.split(/[\\/]/).pop()
+  d.className='st-files'
+  d.setAttribute('aria-labelledby','st-files-title')
+  d.setAttribute('aria-describedby','st-files-hint')
+  d.innerHTML='<div class="st-page"><header><h2 id="st-files-title">'+title+'</h2><p id="st-files-hint">'+hint+'</p></header>'+
+   '<section tabindex="0" aria-label="待处理的文件">'+issues.map((x,i)=>
+    '<article><div><b>'+esc(x.title)+'</b><p>'+esc(x.label)+'</p>'+(x.path?'<details><summary>'+esc(base(x.path))+'</summary><p>'+esc(x.path)+'</p></details>':'')+
+    (x.optional?'':'<p class="st-danger">'+esc(x.message)+' · 需修复</p>')+'</div>'+
+    (x.canPick?btn(i,'重新选择文件'):'')+'</article>').join('')+
+   (fixes.length?'<details><summary>已重新选择 '+fixes.length+' 份文件</summary><p>'+fixes.map(x=>esc(x.to)).join('<br>')+'</p></details>':'')+
+   '<p>已选 '+items.length+' 项，尚未入库。'+(rest.length?'其中 '+rest.length+' 项可单独批准。':'')+(risks?'有 '+risks+' 项会清空字段。':'')+'</p></section>'+
+   '<footer>'+btn('cancel','取消','','autofocus')+btn('retry','重新检查','st-link')+
+   (rest.length?btn('rest','只批准其余 '+rest.length+' 项',optional?'':'st-main'):'')+
+   (optional?btn('keep','保留说明并批准 '+items.length+' 项','st-main'):'')+'</footer></div>'
+  d.addEventListener('click',e=>{
+   const b=e.target.closest('[data-file-action]')
+   if(b)d.close(b.dataset.fileAction)
+  })
+  d.onclose=()=>{d.remove();resolve(d.returnValue)}
+  document.body.append(d);d.showModal()
+ })
+}
+async function chooseReview(items,approve,batch){
+ let fixes=[]
+ while(approve){
+  const ids=items.map(o=>o.id)
+  const {issues}=await guardWrite(()=>rpc('reviewPreview',{ids,fixes,rev:meta.rev}),'正在检查文件，尚未写入…')
+  if(!issues.length)break
+  const affected=new Set(issues.map(x=>x.id))
+  const rest=items.filter(o=>!affected.has(o.id))
+  const decision=await resolveFiles(items,issues,rest,fixes)
+  if(!decision||decision==='cancel')return
+  if(decision==='keep'&&issues.every(x=>x.optional)){
+   return {ids,fixes:[...fixes,...issues.map(({id,path})=>({id,path,keep:true}))]}
+  }
+  if(decision==='rest'&&rest.length){
+   items=rest;fixes=fixes.filter(x=>!affected.has(x.id));break
+  }
+  if(decision==='retry'){fixes=[];continue}
+  const file=issues[Number(decision)]
+  if(!file?.canPick)return
+  const [to]=await pick('file')
+  if(to){
+   const ext=s=>s.split(/[\\/]/).pop().match(/\.[^.]+$/)?.[0].toLowerCase()
+   if(ext(file.path)!==ext(to)){toast('请选择相同格式的原文件。');continue}
+   fixes.push({id:file.id,path:file.path,to})
+  }
+ }
+ const ids=items.map(o=>o.id),summary=items.slice(0,3).map(o=>describe(o).label+'　'+clip(o.title,28)).join('\n')+(ids.length>3?'\n另有 '+(ids.length-3)+' 项':'')
+ const risky=items.filter(o=>describe(o).risk).length
+ const hint=approve?(risky?'有 '+risky+' 项会清空字段。':'')+(batch?'全部通过校验后一起写入。':'')+'可撤销最近一次批准'+(batch?'的整批内容。':'的内容。'):'拒绝后将移出待审箱，现有记录不变。'
+ const picked=fixes.map(x=>'\n改用 '+x.to).join('')
+ if(await confirmBox(summary+picked+'\n\n'+hint,approve?'批准'+(batch?'这 '+ids.length+' 项':'这项')+'更新？':'拒绝这项建议？',approve?'确认批准':'确认拒绝'))return {ids,fixes}
+}
+async function guardWrite(work,label='正在校验并写入本地数据…'){
  const guard=document.createElement('dialog')
  guard.className='st-guard'
- guard.textContent='正在校验并写入本地数据…'
+ guard.textContent=label
  guard.addEventListener('cancel',e=>e.preventDefault())
  document.body.append(guard);guard.showModal()
  try{await flush();return await work()}
@@ -302,18 +364,19 @@ export function renderSettings(root,arg={}){
     const approve=a.dataset.st!=='reject',batch=a.dataset.st==='batch'
     const items=batch?status.pending.filter(o=>chosen.has(o.id)):[status.pending[Number(a.closest('[data-slot]').dataset.slot)]]
     if(!items.length||items.some(o=>!o?.id||approve&&!describe(o).valid))throw Error('建议已失效，请刷新。')
-    const ids=items.map(o=>o.id),summary=items.slice(0,3).map(o=>describe(o).label+'　'+clip(o.title,28)).join('\n')+(ids.length>3?'\n另有 '+(ids.length-3)+' 项':'')
-    const risky=items.filter(o=>describe(o).risk).length
-    const hint=approve?(risky?'有 '+risky+' 项会清空字段。':'')+(batch?'全部通过校验后一起写入。':'')+'可撤销最近一次批准'+(batch?'的整批内容。':'的内容。'):'拒绝后将移出待审箱，现有记录不变。'
-    if(!await confirmBox(summary+'\n\n'+hint,approve?'批准'+(batch?'这 '+ids.length+' 项':'这项')+'更新？':'拒绝这项建议？',approve?'确认批准':'确认拒绝'))return
-    const y=holder.scrollTop
-    await replaceState('review',{ids,approve})
+    const plan=await chooseReview(items,approve,batch)
+    if(!plan||!holder.isConnected||tab!=='review')return
+    const {ids,fixes}=plan,y=holder.scrollTop
+    await replaceState('review',{ids,approve,fixes})
     a.closest('.shell-modal')?.close()
     for(const id of ids)chosen.delete(id)
     status.pending=status.pending.filter(o=>!ids.includes(o.id))
     if(approve)status.undo=null
     paint();await refresh();holder.scrollTop=y
-    toast((approve?'已批准 ':'已拒绝 ')+ids.length+' 项');return
+    const kept=fixes.filter(x=>x.keep).length
+    const receipt=(approve?'已批准并入库 ':'已拒绝 ')+ids.length+' 项'+(kept?'，'+kept+' 份参考待补':'')+(status.pending.length?'，剩余 '+status.pending.length+' 项待审':'')
+    if(kept||ids.length!==items.length)note(receipt)
+    toast(receipt);return
    }
   }
  }

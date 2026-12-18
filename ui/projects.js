@@ -5,7 +5,7 @@ import {resolveRecord} from './resource-index.js'
 
 // Project retrospectives use immutable, plain-data snapshots. Live flows stay editable.
 import {handoff as projectBrief} from './platform.js'
-import {revealPanel,db,uid,save,flush,go,toast,copy,pick,openPath,mediaURL,remember,modal,closeModal,confirmBox,icon} from './core.js'
+import {revealPanel,db,uid,rpc,meta,save,flush,go,toast,copy,pick,openPath,mediaURL,remember,modal,closeModal,confirmBox,icon} from './core.js'
 import {summaryView,mountParts} from './project-view.js'
 import {composition,resolveRef} from './project-parts.js'
 const uses=['实际使用','参考','候选','已替换']
@@ -49,7 +49,7 @@ export function recordRefs(p){
   }
   const item={
    id:ref.id,type:ref.type,title:(ref.type==='notes'?noteTitle(current)||noteTitle(ref):current?.title||ref.title)||base(direct(ref))||'未命名',
-   path:current?current.path:ref.path,url:current?current.url:ref.url,
+   path:current?current.path:ref.path,url:current?current.url:ref.url,...ref.pendingPath?{pendingPath:ref.pendingPath}:{},
    kind:current?.kind||ref.kind,skillType:ref.type==='skills'?resolveRef(ref,db).skillType:undefined,desc:current?.desc||ref.desc||'',source:current?.source||ref.source,
    reason:ref.reason||'',version:ref.version||current?.version,
    // Notes follow the linked ID until snapshot time. Prompt versions are fixed at link time.
@@ -405,10 +405,28 @@ export function renderProjects(root,arg={}){
      title:custom?d.title||base(d.path):type==='notes'?noteTitle(find('notes',row.id))||noteTitle(row):row.title,
     path:custom?(type==='file'?d.path:''):row.path,url:custom?(type==='url'?d.path:''):row.url}
    if(type==='prompts'){ref.version=row.version||1;ref.body=row.body}
+   const linked=[]
+   if(current?.pendingPath){
+    await flush()
+    if(!await rpc('checkReference',{project:p.id,ref:current.id,path:ref.path,rev:meta.rev}))throw Error('请检查原件。')
+    for(const board of db.flows.filter(f=>f.projectId===p.id))for(const step of board.nodes||[]){
+     for(const r of step.refs||[])if(r.type==='file'&&r.id===current.id&&r.pendingPath===current.pendingPath){
+      linked.push([r,r.path,r.pendingPath])
+      r.path=ref.path;delete r.pendingPath
+     }
+    }
+   }
    p.refs=[...(previous||[])]
-   if(existing)p.refs[existing.manual]={...current,...ref};else p.refs.push(ref)
+   if(existing){
+    const entry={...current,...ref}
+    delete entry.pendingPath
+    p.refs[existing.manual]=entry
+   }else p.refs.push(ref)
    p.updated=Date.now();save()
-   try{await flush()}catch(ex){p.refs=previous;p.updated=updated;save();throw Error('关联未保存。'+ex.message)}
+   try{await flush()}catch(ex){
+    for(const [r,path,pendingPath] of linked)Object.assign(r,{path,pendingPath})
+    p.refs=previous;p.updated=updated;save();throw Error('关联未保存。'+ex.message)
+   }
    tab='graph';version='';browseState={key:'',page:0,q:ref.title||''}
    toast('已更新项目关联');return show
   })

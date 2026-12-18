@@ -134,11 +134,70 @@ function parentHash(state,row,patch,version=false){
   if(!patch.refs)return fingerprint(row)
   return fingerprint({row:row||null,refs:patch.refs.map(r=>state[r.type].find(i=>i.id===r.id))})
 }
+const projectName=v=>String(v||'').normalize('NFKC').toLowerCase().trim()
+function pendingProjects(db,a){
+ const title=projectName(a.title||a.patch?.title)
+ if(!title&&!a.targetId)return []
+ const result=[]
+ for(const {body} of db.prepare('SELECT body FROM proposals').iterate()){
+  const r=JSON.parse(body)
+  if(r.type==='projects'&&(a.targetId?r.targetId===a.targetId:!r.targetId&&projectName(r.title)===title))
+   result.push({id:r.id,title:r.title,version:r.patch.checkpoint?.title,submitted:true,applied:false})
+ }
+ return result
+}
+function reviewIds(args){
+ const {id,ids=id?[id]:[]}=args
+ if(!Array.isArray(ids)||!ids.length||ids.length>128||(id&&args.ids)||ids.some(k=>!k||typeof k!=='string')||new Set(ids).size!==ids.length)throw Error('请选择有效且不重复的建议。')
+ return ids
+}
+function reviewFixes(args,ids){
+ const fixes=args.fixes??[]
+ if(!Array.isArray(fixes)||fixes.some(x=>!object(x)||!ids.includes(x.id)))throw Error('建议已变化，请重新核对文件。')
+ const byId=Map.groupBy(fixes,f=>f.id)
+ return id=>byId.get(id)||[]
+}
+// Explicit desktop action only. No state or queue writes, including on cancel.
+function reviewPreview(db,args,inspect){
+ const ids=reviewIds(args),changes=reviewFixes(args,ids)
+ const {state}=current(db,revision(args.rev)),issues=[]
+ const get=db.prepare('SELECT * FROM proposals WHERE id=?'),targets=new Set()
+ for(const id of ids){
+  const r=get.get(id)
+  if(!r)throw Error('此建议已处理，请刷新待审箱。')
+  const item=JSON.parse(r.body),{type,targetId,patch}=item
+  const target=targetId?state[type].find(o=>o.id===targetId):null
+  if(r.parentHash!==parentHash(state,target,patch,r.parentHash?.startsWith('g2:'))){
+   issues.push({id,title:item.title,label:'内容已更新',message:'原记录或画布有变化，请让 AI 读取最新版后重新提交。'})
+   continue
+  }
+  if(target&&targets.has(target)){
+   issues.push({id,title:item.title,label:'同一条记录',message:'请分别核对对同一条记录的修改。'})
+   continue
+  }
+  if(target)targets.add(target)
+  try{issues.push(...inspect(state,item,target,changes(id)))}
+  catch(e){issues.push({id,title:item.title,label:'请核对建议',message:e.message})}
+ }
+ return {issues}
+}
 function submit(db,type,targetId,patch,reason,rule){
   return transaction(db,()=>{
     const state=managed(db),target=targetId?state[type].find(o=>o.id===targetId):null
     if(targetId&&!target)throw Error('没有对应记录，请重新查询。')
     const clean=rule(type,patch,target,state)
+    if(type==='projects'||type==='docs'||type==='resources'&&clean.path){
+      // Retrying a lost response should not create a second approval.
+      for(const rec of db.prepare('SELECT body,parentHash FROM proposals').iterate()){
+        const other=JSON.parse(rec.body)
+        if(type!==other.type||(targetId||'')!==(other.targetId||''))continue
+        if(require('node:util').isDeepStrictEqual(other.patch,clean)){
+          if(rec.parentHash!==parentHash(state,target,clean,rec.parentHash?.startsWith('g2:')))throw Error('相同建议还在待审箱，但原记录已有变化。请先核对旧建议。')
+          return {id:other.id,submitted:true,reused:true,applied:false,message:'相同内容已在待审箱。已沿用原建议，尚未入库，请勿重复提交。'}
+        }
+        if(type==='projects'&&!targetId&&projectName(other.title)===projectName(clean.title))throw Error('待审箱已有同名新项目，请先核对现有建议。')
+      }
+    }
     if(type==='resources'&&clean.url){
       const key=siteKey(clean.url)
       if(key&&db.prepare('SELECT body FROM proposals').all().some(({body})=>{
@@ -207,11 +266,11 @@ function reverse(db,obj,token){
 }
 function review(db,args,apply){
  return transaction(db,()=>{
-  const {id,ids=id?[id]:[],approve,rev,undo}=args
+  const {id,approve,rev,undo}=args
   const obj=current(db,revision(rev))
   if(undo&&approve===undefined&&!id&&!args.ids)return reverse(db,obj,undo)
-  if(undo||typeof approve!=='boolean'||!Array.isArray(ids)||!ids.length||ids.length>128||
-   (id&&args.ids)||ids.some(k=>!k||typeof k!=='string')||new Set(ids).size!==ids.length)throw Error('请选择有效且不重复的建议。')
+  if(undo||typeof approve!=='boolean')throw Error('请选择批准或拒绝。')
+  const ids=reviewIds(args),changes=reviewFixes(args,ids)
   const get=db.prepare('SELECT * FROM proposals WHERE id=?'),seen=new Set()
   const records=ids.map(k=>{
    const record=get.get(k)
@@ -231,7 +290,7 @@ function review(db,args,apply){
    const before=Object.fromEntries([...keys].map(k=>[k,structuredClone(obj.state[k])]))
    // Apply referenced records first so a version snapshot reflects the approved values.
    for(const {item,target} of [...records].sort((a,b)=>Number(a.item.type==='projects')-Number(b.item.type==='projects'))){
-    try{apply(obj.state,item,target)}catch(e){throw Error('「'+item.title.slice(0,64)+'」'+e.message)}
+    try{apply(obj.state,item,target,changes(item.id))}catch(e){throw Error('「'+item.title.slice(0,64)+'」'+e.message)}
    }
    remember(db,before,obj.state,records)
    obj.rev=persist(db,obj.state,obj.rev).rev
@@ -241,4 +300,4 @@ function review(db,args,apply){
   return obj
  })
 }
-module.exports={root,data,file,config,defaultDir,createDB,transaction,current,persist,status,access,managed,revision,submit,review}
+module.exports={root,data,file,config,defaultDir,createDB,transaction,current,persist,status,access,managed,revision,submit,review,reviewPreview,pendingProjects}

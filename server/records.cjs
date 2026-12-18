@@ -1,6 +1,6 @@
 'use strict'
 // MCP proposals may only change plain, reviewable fields. No install, execute, delete, share or approve tools.
-const {randomUUID}=require('node:crypto')
+const {randomUUID,createHash}=require('node:crypto')
 const {win32}=require('node:path')
 const {siteKey,isSite}=require('../ui/resource-folders.js')
 const delivery=require('./delivery.cjs')
@@ -17,6 +17,11 @@ const fields={
 const types=[...Object.keys(fields),'flows','templates']
 const refs=['skills','resources','prompts','notes','docs']
 
+function proposalHash(patch){
+  const stable=JSON.stringify(patch,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?
+    Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
+  return createHash('sha256').update(stable).digest('hex')
+}
 function validate(type,patch,row,state){
   const allowed=Object.hasOwn(fields,type)?fields[type]:null
   if(!allowed||!patch||typeof patch!=='object'||Array.isArray(patch)||!Object.keys(patch).length)
@@ -58,6 +63,12 @@ function validate(type,patch,row,state){
   if(!row&&!copy.title?.trim()||Object.hasOwn(copy,'title')&&!copy.title.trim())throw Error('请填写标题。')
   if(type==='projects'){
     delivery.check(copy,row)
+    const normal=v=>v?.normalize('NFKC').trim().toLowerCase()
+    if(!row&&state.projects.some(p=>normal(p.title)===normal(copy.title)))throw Error('项目库已有同名项目，请核对工作区并使用 targetId 更新。')
+    if(copy.checkpoint&&row){
+      const stamp=proposalHash(copy)
+      if(row.versions?.some(v=>v.proposalHash===stamp))throw Error('这个项目版本已入库，请勿重复提交。')
+    }
     const w=copy.workflow
     if(w?.startAfter&&(!row||!state.flows.some(b=>b.projectId===row.id&&b.nodes.some(n=>n.id===w.startAfter))))throw Error('当前项目没有这个前置步骤，请核对画布。')
     for(const sk of w?.newSkills||[])skillFields(sk,state)
@@ -98,13 +109,14 @@ function validate(type,patch,row,state){
   if(type==='skills'&&row)throw Error('已有技能请在工作台编辑。')
   return copy
 }
-function apply(state,item,target){
+function apply(state,item,target,deferred){
   const {type}=item
   const patch=validate(type,item.patch,target,state)
   const now=Date.now()
+  if(type==='projects'&&patch.checkpoint)patch.checkpoint.proposalHash=proposalHash(patch)
   const links=patch.refs || []
   delete patch.refs
-  const extra={links}
+  const extra={links,deferred}
   if(type==='projects')for(const k of ['archiveFiles','fileRefs','checkpoint','workflow']){extra[k]=patch[k];delete patch[k]}
   if(!target){
     const defaults={

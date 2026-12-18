@@ -39,7 +39,7 @@ A local-first workspace for Windows. Trace ideas, prompts, assets and decisions 
 2. 打开 **提示词库 → 项目协作 → 从想法定范围**。把项目填成「海边书店短片」，使用者填成「第一次来店的读者」。复制后可直接交给 AI，原模板保留。
 3. 打开 **工作流 → 场景模板**，选视频制作方向，按需要取用步骤。也可以新建一张空白画布从自己的想法开始。
 
-如果窗口无法打开，先检查 [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 和 .NET Framework 4.8。当前便携包未做代码签名。请从本仓库下载，并将 `Get-FileHash .\Yunxi-2.15.0-win-x64.zip` 输出的 SHA-256 与同一发布页的 `SHA256SUMS.txt` 对照。
+如果窗口无法打开，先检查 [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 和 .NET Framework 4.8。当前便携包未做代码签名。请从本仓库下载，并将 `Get-FileHash .\Yunxi-2.15.1-win-x64.zip` 输出的 SHA-256 与同一发布页的 `SHA256SUMS.txt` 对照。
 
 ## 先按用途找，再决定怎么用
 
@@ -83,6 +83,8 @@ A local-first workspace for Windows. Trace ideas, prompts, assets and decisions 
 
 连接走本机标准输入输出，无需对外监听端口。**授予管理权限后，客户端可在审批前读取记录。** 如果客户端连接云端模型，返回的文字可能被发送给其服务商。只连接可信客户端，使用完可关闭管理权限。详见 [安全说明](SECURITY.md)。
 
+**AI 已提交，项目还没更新？** 到「设置 → 待审箱」核对建议。批准后，云汐才会更新记录。如果参考图或视频改了位置，可以重新选文件，也可以先保留说明和连线，稍后在「项目构成」补上。缺少成片等必需文件时，仍可单独批准其他通过检查的建议。[查看操作步骤](START.md#处理待审项目)
+
 ## 数据与升级
 
 - 记录保存在程序目录的 `数据/云汐.sqlite`，默认文档目录是 `知识库/`。SQLite 文件未加密。外部文件的引用依赖原路径。
@@ -97,7 +99,7 @@ A local-first workspace for Windows. Trace ideas, prompts, assets and decisions 
 git clone https://github.com/Chen0125-a/yunxi-workbench.git
 Set-Location yunxi-workbench
 .\build.ps1
-Expand-Archive -LiteralPath .\dist\Yunxi-2.15.0-win-x64.zip -DestinationPath .\dist\first-run
+Expand-Archive -LiteralPath .\dist\Yunxi-2.15.1-win-x64.zip -DestinationPath .\dist\first-run
 .\dist\first-run\Yunxi.exe
 ```
 
@@ -108,7 +110,7 @@ Expand-Archive -LiteralPath .\dist\Yunxi-2.15.0-win-x64.zip -DestinationPath .\d
 | [server](server) | Node.js 子进程、SQLite、MCP、审核队列及恢复 |
 | [tests](tests) | 临时数据测试、回归检查和桌面截图验证 |
 
-**2.15.0 的检查范围**　在 Windows x64 上用 Node.js 24.15.0 跑过后端与 MCP、审核与撤销、文档树、侧栏、提示词和资源网站六组检查。另用独立 WebView2 窗口检查首页、模板、画布、提示词、技能预览、资源网站及侧栏。没有覆盖所有 Windows 版本、显卡驱动和媒体编码。当前仅提供 x64 构建。
+**2.15.1 的检查范围**　在 Windows x64 上用 Node.js 24.15.0 跑过后端与 MCP、审核与撤销、缺失文件与重复提交、文档树、侧栏、提示词和资源网站七组检查。另用独立 WebView2 窗口检查首页、模板、画布、提示词、技能预览、资源网站及侧栏。没有覆盖所有 Windows 版本、显卡驱动和媒体编码。当前仅提供 x64 构建。
 
 ## 参与项目
 

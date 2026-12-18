@@ -969,7 +969,7 @@ function editor(root,board,template,arg){
     const o=resolve(r)
     const lost=!o&&libraryTypes.includes(r.type)
     const note=r.type==='prompts'?' · v'+(r.version||1)+(o&&o.version!==r.version?' · 已保留引用版本':''):''
-    return '<section class="wf-ref" data-index="'+i+'"><div class="wf-line"><small>'+e(isSite(o||r)?'资源网站':kinds[r.type]||'引用')+e(note)+(lost?' · 原入口已移除':'')+'</small>'+tool('remove-ref','close','移除引用，不删除文件')+'</div>'+(isSite(o||r)?'<div class="ws-heading">'+siteMark(o||r)+'<strong>'+e(o?.title||r.title)+'</strong></div>':'<strong>'+e(r.title)+'</strong>')+
+    return '<section class="wf-ref" data-index="'+i+'"><div class="wf-line"><small>'+e(isSite(o||r)?'资源网站':kinds[r.type]||'引用')+e(note)+(r.pendingPath?' · 原件待补，可前往项目构成补选':'')+(lost?' · 原入口已移除':'')+'</small>'+tool('remove-ref','close','移除引用，不删除文件')+'</div>'+(isSite(o||r)?'<div class="ws-heading">'+siteMark(o||r)+'<strong>'+e(o?.title||r.title)+'</strong></div>':'<strong>'+e(r.title)+'</strong>')+
       (!template?'<select data-use aria-label="使用情况">'+roles.map(s=>option(s,marks[s]+' '+s,r.use===s)).join('')+'</select><input data-reason placeholder="选用理由或用途" aria-label="选用理由" value="'+e(r.reason)+'">':'')+
       (r.type==='prompts'?'<label class="wf-field">'+(template?'模板版本快照':'仅改此项目')+'<textarea rows="5" data-prompt '+(template?'readonly':'')+'>'+e(r.body)+'</textarea></label>':
         r.type==='idea'?'<p>'+e(r.body)+'</p>':(o?.path||o?.url||r.path||r.url?btn('view-ref','打开引用','wf-text'):'')+(o?btn('goto-ref','查看条目','wf-text'):''))+
@@ -1036,7 +1036,7 @@ function editor(root,board,template,arg){
   const refs=n.refs.map((r,i)=>{
    const origin=resolve(r)
    const path=origin?.url||origin?.path||r.url||r.path||origin?.source||origin?.install
-   return ['['+(r.use||'候选')+'] '+(isSite(origin||r)?'资源网站':kinds[r.type]||'引用')+' · '+(isSite(origin)?origin.title:r.title)+(r.version?' · v'+r.version:''),labels[i],r.reason,path,r.body].filter(Boolean).join('\n')
+   return ['['+(r.use||'候选')+'] '+(isSite(origin||r)?'资源网站':kinds[r.type]||'引用')+' · '+(isSite(origin)?origin.title:r.title)+(r.version?' · v'+r.version:''),labels[i],r.reason,r.pendingPath?'原件待补':path,r.body].filter(Boolean).join('\n')
   })
   const phase=sectionFor(b,n.id,arg.sectionId)
   const sections={'当前任务':b.title+' / '+n.title,'所属阶段':phase?.title,'原始想法':[phase?.originalTitle||b.originalTitle,phase?.original||b.original].filter(Boolean).join('\n'),'项目背景':b.confirmed||phase?.confirmed,'待确认':b.hypothesis,

@@ -29,8 +29,10 @@ Records live in the unencrypted SQLite file `数据/云汐.sqlite` next to the e
 
 MCP is optional. The default interface searches only explicitly shared skills. Management access can return record text and paths to a trusted client. Write proposals require desktop approval. A remote model may receive data sent by your client. Review [security](SECURITY.md) before enabling it.
 
+A submitted suggestion stays in the inbox until you approve it. If a reference image or video has moved, you can locate it again or keep the note and workflow links for later. Required deliverables must be present. You can approve the unaffected items separately and undo the most recent approval.
+
 ## Development
 
-Clone the repository and run `.\build.ps1` in PowerShell on Windows x64. The script verifies the two pinned downloads, builds the native host, runs six checks and creates the portable ZIP in `dist`. See [contributing](CONTRIBUTING.md) for desktop tests.
+Clone the repository and run `.\build.ps1` in PowerShell on Windows x64. The script verifies the two pinned downloads, builds the native host, runs seven checks and creates the portable ZIP in `dist`. See [contributing](CONTRIBUTING.md) for desktop tests.
 
 The project's own source is MIT licensed. [Third-party notices](THIRD_PARTY.md) apply separately.

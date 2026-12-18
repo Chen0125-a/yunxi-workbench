@@ -1,7 +1,6 @@
 'use strict'
 // A project, its teaching board and any new techniques are reviewed and committed together.
 const {randomUUID:uid}=require('node:crypto')
-const {win32}=require('node:path')
 const {types,catalogue}=require('../ui/skill-scenes.js')
 const {unify,appendBoard,topics}=require('../ui/atlas.js')
 const text=(description,maxLength=2400)=>({type:'string',minLength:1,maxLength,description})
@@ -93,7 +92,7 @@ function attach(state,p,w,links,files,now){
   if(!p.refs.some(r=>r.type==='skills'&&r.id===card.id))p.refs.push(ref)
   return ref
  })
- const pools={skill:skills,ref:links.map(a=>p.refs.find(r=>a.type===r.type&&a.id===r.id)),file:files.map(a=>p.refs.find(r=>r.type==='file'&&r.path&&win32.normalize(a.path).toLowerCase()===win32.normalize(r.path).toLowerCase()))}
+ const pools={skill:skills,ref:links.map(a=>p.refs.find(r=>a.type===r.type&&a.id===r.id)),file:files}
  const steps=w.steps.map(n=>({...n,links:n.links.map(k=>{const [name,i]=k.split(':');const row=pools[name][i-1];if(!row)throw Error('缺少引用 '+k);return row})}))
  const b=board(p,{...w,steps},now)
  const current=unify(state,p)

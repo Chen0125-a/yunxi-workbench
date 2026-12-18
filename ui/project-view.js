@@ -6,7 +6,7 @@ const e=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceA
 const cut=(s,n=94)=>String(s||'').length>n?s.slice(0,n-1)+'…':s||''
 const cat=k=>categories[k][0]
 const domain=r=>r?.url&&!r.path&&classify(r)==='site'?siteHost(r.url):''
-const info=(o)=>o.group==='other'?o.r.use:o.group==='tech'?o.r?'项目登记':o.evidence.some(s=>s.startsWith('文件'))?'源文件':'步骤提及':o.group==='skill'?'Skill':mediaKind(o.r?.path)||ext(o.r?.path).toUpperCase()||cat(o.group)
+const info=(o)=>o.r?.pendingPath?'原件待补':o.group==='other'?o.r.use:o.group==='tech'?o.r?'项目登记':o.evidence.some(s=>s.startsWith('文件'))?'源文件':'步骤提及':o.group==='skill'?'Skill':mediaKind(o.r?.path)||ext(o.r?.path).toUpperCase()||cat(o.group)
 const photo=(r,full=false)=>{
  const path=r?.path,kind=mediaKind(path)
  if(!path||/^https?:/i.test(path))return ''
@@ -50,6 +50,7 @@ export function mountParts(root,rows,state,board,history,act,manageRef){
   const steps=o.steps,site=domain(r)
   const box=modal(o.name,`<section class="pc-detail">
    ${site?'<div class="ws-heading">'+siteMark(r)+'<b>'+e(siteHost(r.url))+'</b></div>':''}
+   ${r?.pendingPath?`<details><summary>原件待补 · ${e(r.pendingPath.split(/[\\/]/).pop())}</summary><p>原位置　${e(r.pendingPath)}</p></details>`:''}
    ${thumb?`<div class="pc-movie">${thumb}</div>`:''}
    <small>${e(cat(o.group))} · ${e(r?.use||info(o))}</small>
    ${site&&r.desc&&r.desc!==o.sub?`<p>${e(r.desc)}</p><h3>在这个项目里</h3>`:''}
@@ -63,7 +64,7 @@ export function mountParts(root,rows,state,board,history,act,manageRef){
    ${src?`<details><summary>${site?'完整网址':'文件位置或链接'}</summary><p>${e(src)}</p></details>`:''}
    <footer>${src?act('file',r?.url&&!r.path?'打开网站':'打开或定位','external-link'):''}${local?act('entry','查看原条目','book-open'):''}
     ${site?act('copy-link','复制链接','copy'):r?.body||r?.source?act('copy','复制'+(r.body?'原文':'来源'),'copy'):''}
-    ${canEdit?act('ref-edit','编辑关联','pencil')+act('ref-detach','解除关联','unlink','pj-icon'):''}</footer>
+    ${canEdit?act('ref-edit',r.pendingPath?'补选原件':'编辑关联','pencil')+act('ref-detach','解除关联','unlink','pj-icon'):''}</footer>
    </section>`,thumb?795:600)
   if(r?.url)paintMarks(box)
   box.addEventListener('error',ev=>{if(!ev.target.closest?.('[data-mark]')&&ev.target.matches('img,video,audio'))ev.target.parentNode.textContent='预览不可用，可检查文件位置。'},true)
@@ -96,7 +97,7 @@ export function mountParts(root,rows,state,board,history,act,manageRef){
  input.value=state.q
  const render=()=>{
   const k=state.key,terms=state.q.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const match=o=>{const text=[o.name,o.r?.title,o.sub,o.r?.desc,where(o.r),o.r?.reason,o.r?.use,o.r?.id,cat(o.group),o.steps.map(t=>t.label),o.evidence].join(' ').toLowerCase();return terms.every(t=>text.includes(t))}
+  const match=o=>{const text=[o.name,o.r?.title,o.sub,o.r?.desc,where(o.r),o.r?.reason,o.r?.pendingPath,info(o),o.r?.use,o.r?.id,cat(o.group),o.steps.map(t=>t.label),o.evidence].join(' ').toLowerCase();return terms.every(t=>text.includes(t))}
   const filtered=terms.length?rows.filter(o=>match(o)):rows
   const found=terms.length&&!state.narrow?filtered.filter(o=>o.group!=='archive'||!rows.some(r=>r.group!=='archive'&&r.r===o.r)):filtered.filter(o=>o.group===k)
   const global=terms.length&&!state.narrow

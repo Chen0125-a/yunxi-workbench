@@ -90,7 +90,7 @@ try {
 
 $version = (& "$cache/node.exe" -p "require(process.argv[1]).release" "$root/ui/platform.js")
 if ($version -notmatch '^\d+\.\d+\.\d+$' -or (Get-Item -LiteralPath "$cache/Yunxi.exe").VersionInfo.FileVersion -ne "$version.0") { throw 'Version mismatch' }
-foreach ($test in 'backend.cjs','review-roundtrip.cjs','doc-tree.mjs','rail214.mjs','prompt-index213.mjs','sites215.mjs') {
+foreach ($test in 'backend.cjs','review-roundtrip.cjs','review151.cjs','doc-tree.mjs','rail214.mjs','prompt-index213.mjs','sites215.mjs') {
     & "$cache/node.exe" "$root/tests/$test"
     if ($LASTEXITCODE) { throw "Test failed: $test" }
 }
